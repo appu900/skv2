@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { Eye, Pencil, Plus, School } from "lucide-react";
 import { api } from "@/lib/api/client";
-import type { Centre, CentreSector, Scheme, Sector } from "@/lib/api/models";
+import type { Centre, Scheme } from "@/lib/api/models";
 import { useApiMutation } from "@/lib/api/use-api-mutation";
 import { useList } from "@/lib/api/use-list";
 import { STATES } from "@/lib/domain/states";
 import { PageHeader } from "@/components/portal/page-header";
 import { DetailList } from "@/components/shared/detail-list";
-import { CheckboxGroup, Field, SelectField } from "@/components/shared/field";
+import { Field, SelectField } from "@/components/shared/field";
 import { FileLink } from "@/components/shared/file-link";
 import { FormDialog } from "@/components/shared/form-dialog";
 import { ListCard } from "@/components/shared/list-card";
@@ -22,9 +22,6 @@ import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useTrainingPartner } from "./use-training-partner";
-
-const populatedSectors = (centre: Centre) =>
-  (centre.sectors ?? []).filter((sector): sector is CentreSector => typeof sector === "object");
 
 // Government schemes are approved by the SNA, corporate schemes by the LC/RC.
 function SchemeBadges({ centre, schemes }: { centre: Centre; schemes: Scheme[] }) {
@@ -52,7 +49,8 @@ function SchemeBadges({ centre, schemes }: { centre: Centre; schemes: Scheme[] }
 }
 
 // Every centre runs the scheme the TP chose at signup; the backend sets it.
-function CreateCentreDialog({ scheme, sectors, disabled }: { scheme?: string; sectors: Sector[]; disabled?: boolean }) {
+// No project ID or sector selection on a centre (client, 2026-12-11); the TP adds sectors and courses on its profile.
+function CreateCentreDialog({ scheme, disabled }: { scheme?: string; disabled?: boolean }) {
   const create = useApiMutation((form: FormData) => api.post("/center", form), "Centre created and sent for approval");
 
   return (
@@ -69,8 +67,7 @@ function CreateCentreDialog({ scheme, sectors, disabled }: { scheme?: string; se
       submitLabel="Create centre"
       onSubmit={async (form) => {
         const body = new FormData();
-        for (const key of ["name", "centerId", "projectId", "state"]) body.append(key, String(form.get(key) ?? ""));
-        form.getAll("sectors").forEach((sector) => body.append("sectors[]", String(sector)));
+        for (const key of ["name", "centerId", "state"]) body.append(key, String(form.get(key) ?? ""));
         body.append("letter", form.get("letter") as File);
         await create.mutateAsync(body);
       }}
@@ -78,18 +75,15 @@ function CreateCentreDialog({ scheme, sectors, disabled }: { scheme?: string; se
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Centre name" name="name" required />
         <Field label="Centre code" name="centerId" required hint="Printed on certificates" />
-        <Field label="Project ID" name="projectId" required />
         <SelectField label="State" name="state" required options={STATES} />
         <Field label="Sanction order letter" name="letter" type="file" accept=".pdf,image/*" required />
       </div>
-      <CheckboxGroup label="Sectors" name="sectors" options={sectors.map((sector) => ({ value: sector._id, label: sector.name }))} />
     </FormDialog>
   );
 }
 
-function EditCentreDialog({ centre, sectors }: { centre: Centre; sectors: Sector[] }) {
+function EditCentreDialog({ centre }: { centre: Centre }) {
   const update = useApiMutation((body: Record<string, unknown>) => api.put(`/center/update/${centre._id}`, body), "Centre updated");
-  const current = populatedSectors(centre).map((sector) => sector._id);
 
   return (
     <FormDialog
@@ -101,32 +95,15 @@ function EditCentreDialog({ centre, sectors }: { centre: Centre; sectors: Sector
       }
       title={`Edit ${centre.name}`}
       description="State and scheme are fixed once the centre is created."
-      onSubmit={(form) =>
-        update.mutateAsync({
-          name: form.get("name"),
-          centerId: form.get("centerId"),
-          projectId: form.get("projectId"),
-          sectors: form.getAll("sectors"),
-        })
-      }
+      onSubmit={(form) => update.mutateAsync({ name: form.get("name"), centerId: form.get("centerId") })}
     >
       <Field label="Centre name" name="name" required defaultValue={centre.name} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Centre code" name="centerId" required defaultValue={centre.centerId} />
-        <Field label="Project ID" name="projectId" required defaultValue={centre.projectId} />
-      </div>
-      <CheckboxGroup
-        label="Sectors"
-        name="sectors"
-        defaultValues={current}
-        options={sectors.map((sector) => ({ value: sector._id, label: sector.name }))}
-      />
+      <Field label="Centre code" name="centerId" required defaultValue={centre.centerId} />
     </FormDialog>
   );
 }
 
 function CentreSheet({ centre, schemes }: { centre: Centre; schemes: Scheme[] }) {
-  const sectors = populatedSectors(centre);
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -146,7 +123,7 @@ function CentreSheet({ centre, schemes }: { centre: Centre; schemes: Scheme[] })
           <DetailList
             items={[
               ["Centre code", centre.centerId],
-              ["Project ID", centre.projectId],
+              ...(centre.projectId ? [["Project ID", centre.projectId] as [string, React.ReactNode]] : []),
               ...(centre.PRN_NO ? [["PRN number", centre.PRN_NO] as [string, React.ReactNode]] : []),
               ["State", centre.state],
             ]}
@@ -164,30 +141,6 @@ function CentreSheet({ centre, schemes }: { centre: Centre; schemes: Scheme[] })
                 </p>
               ))}
           </section>
-          <Separator />
-          <section className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold">Sectors and courses</h3>
-            {sectors.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No sectors linked yet.</p>
-            ) : (
-              sectors.map((sector) => (
-                <div key={sector._id} className="rounded-lg border p-3">
-                  <p className="text-sm font-medium">{sector.name}</p>
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {(sector.courses ?? []).length === 0 ? (
-                      <span className="text-xs text-muted-foreground">No courses</span>
-                    ) : (
-                      sector.courses?.map((course) => (
-                        <Badge key={course._id} variant="outline">
-                          {course.courseName}
-                        </Badge>
-                      ))
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </section>
         </div>
       </SheetContent>
     </Sheet>
@@ -199,7 +152,6 @@ export function CentresPage() {
   const [search, setSearch] = useState("");
   const centres = useList<Centre>(tpId ? `/center/tp/${tpId}` : null);
   const schemes = useList<Scheme>("/scheme");
-  const sectors = useList<Sector>("/sector/all");
 
   const rows = (centres.data ?? []).filter((centre) => matches(search, centre.name, centre.centerId, centre.state));
 
@@ -208,7 +160,7 @@ export function CentresPage() {
       <PageHeader
         title="Centres"
         description="Your training centres and their approval (SNA for government, LC/RC for corporate). Add as many as you need; batches need an approved centre."
-        actions={<CreateCentreDialog scheme={profile.data?.scheme} sectors={sectors.data ?? []} disabled={!approved} />}
+        actions={<CreateCentreDialog scheme={profile.data?.scheme} disabled={!approved} />}
       />
       <ListCard toolbar={<SearchInput value={search} onChange={setSearch} placeholder="Search centres…" />}>
         {!tpId || centres.isLoading ? (
@@ -222,7 +174,6 @@ export function CentresPage() {
                 <TableHead>Centre</TableHead>
                 <TableHead className="hidden md:table-cell">State</TableHead>
                 <TableHead className="hidden sm:table-cell">Schemes</TableHead>
-                <TableHead className="hidden lg:table-cell">Sectors</TableHead>
                 <TableHead className="text-right" />
               </TableRow>
             </TableHeader>
@@ -237,10 +188,9 @@ export function CentresPage() {
                   <TableCell className="hidden sm:table-cell">
                     <SchemeBadges centre={centre} schemes={schemes.data ?? []} />
                   </TableCell>
-                  <TableCell className="hidden lg:table-cell">{populatedSectors(centre).length}</TableCell>
                   <TableCell className="text-right whitespace-nowrap">
                     <CentreSheet centre={centre} schemes={schemes.data ?? []} />
-                    <EditCentreDialog centre={centre} sectors={sectors.data ?? []} />
+                    <EditCentreDialog centre={centre} />
                   </TableCell>
                 </TableRow>
               ))}

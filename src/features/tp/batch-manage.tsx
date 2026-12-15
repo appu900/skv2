@@ -1,18 +1,18 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, CircleCheck, CircleDashed, Loader2, Send, Settings2, Undo2, UserPlus, UserRound, Users } from "lucide-react";
+import { Camera, CircleCheck, CircleDashed, Download, FileUp, Loader2, Send, Settings2, Undo2, UserPlus, Users } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api } from "@/lib/api/client";
-import type { Batch, Student, Trainer } from "@/lib/api/models";
+import { api, getErrorMessage } from "@/lib/api/client";
+import type { Batch, Student } from "@/lib/api/models";
 import { useApiMutation } from "@/lib/api/use-api-mutation";
 import { useItem } from "@/lib/api/use-item";
-import { useList } from "@/lib/api/use-list";
-import { approverOf, batchStage, formatCurrency, formatDate } from "@/lib/domain/stages";
+import { batchStage, formatCurrency, formatDate, batchReviewerOf } from "@/lib/domain/stages";
 import { STATES } from "@/lib/domain/states";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DetailList } from "@/components/shared/detail-list";
-import { CheckboxGroup, Field, SelectField } from "@/components/shared/field";
+import { Field, SelectField } from "@/components/shared/field";
 import { FormDialog } from "@/components/shared/form-dialog";
 import { LoadingRows } from "@/components/shared/loading-rows";
 import { StageBadge } from "@/components/dashboard/stage-badge";
@@ -21,6 +21,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -63,6 +64,16 @@ export function PhotoUpload({ student }: { student: Student }) {
   );
 }
 
+// The client's candidate columns (sample batch file), in its order; the CSV template uses these headers exactly.
+export const CANDIDATE_TEMPLATE_HEADERS = [
+  "Candidate MPR ID", "Candidate SNA ID", "Candidate Name", "Father Name", "Mother Name", "Date of Birth", "Gender", "Religion",
+  "Category", "Nationality", "General Qualification", "Address", "State", "District", "City", "Pincode", "Mobile No", "Email Id",
+  "Sector Name", "Sector Code", "Course Name", "Course Code", "Adhar/Passport No", "Class Room Training Start Date",
+  "Class Room Training End Date", "No of Training Hours", "No of OJT Hours", "Total No of Hours", "Total No of Days",
+];
+
+const isoDay = (value?: string) => (value ? value.slice(0, 10) : undefined);
+
 export function AddCandidateDialog({ batch }: { batch: Batch }) {
   const add = useApiMutation(async ({ body, photo }: { body: Record<string, unknown>; photo?: File }) => {
     const response = await api.post<{ data: Student }>(`/batch/addstudent/${batch._id}`, body);
@@ -84,18 +95,18 @@ export function AddCandidateDialog({ batch }: { batch: Batch }) {
         </Button>
       }
       title="Add a candidate"
-      description={`${batch.courseName} · ${batch.centerName}. Course, centre and training dates are taken from the batch.`}
+      description={`${batch.courseName} · ${batch.centerName}. Course and training details start from the batch; change them if this candidate differs.`}
       submitLabel="Add candidate"
       onSubmit={async (form) => {
         const text = (key: string) => String(form.get(key) ?? "").trim();
+        const number = (key: string) => (text(key) === "" ? undefined : Number(text(key)));
         const photo = form.get("photo");
         await add.mutateAsync({
           photo: photo instanceof File && photo.size > 0 ? photo : undefined,
           body: {
-            name: text("name"),
             MPR_Id: text("MPR_Id"),
             SNA_Id: text("SNA_Id"),
-            uid: text("uid"),
+            name: text("name"),
             fathername: text("fathername"),
             mothername: text("mothername"),
             dob: text("dob"),
@@ -104,128 +115,209 @@ export function AddCandidateDialog({ batch }: { batch: Batch }) {
             category: text("category"),
             nationality: text("nationality"),
             generalqualification: text("generalqualification"),
+            address: text("address"),
+            state: text("state"),
+            district: text("district"),
+            city: text("city"),
+            pincode: text("pincode"),
             mobile: text("mobile"),
             email: text("email"),
-            address: text("address"),
-            city: text("city"),
-            district: text("district"),
-            state: text("state"),
-            pincode: text("pincode"),
-            module: text("module"),
             sector_name: batch.sectorName,
+            sectorCode: text("sectorCode"),
             course: batch.courseName,
-            cenid: batch.CenterCode,
-            traininstartdate: batch.startDate,
-            trainingenddate: batch.endDate,
-            trainingHours: Number(form.get("trainingHours")),
-            totalhours: batch.courseDuration,
-            totaldays: daysBetween(batch.startDate, batch.endDate),
+            courseCode: text("courseCode"),
+            uid: text("uid"),
+            traininstartdate: text("traininstartdate"),
+            trainingenddate: text("trainingenddate"),
+            trainingHours: number("trainingHours"),
+            ojtHours: number("ojtHours") ?? 0,
+            totalhours: number("totalhours"),
+            totaldays: number("totaldays"),
           },
         });
       }}
     >
-      <p className="text-sm font-semibold">Identity</p>
+      <p className="text-sm font-semibold">Candidate</p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Full name" name="name" required />
-        <Field label="MPR ID" name="MPR_Id" required hint="Must be unique across the platform" />
-        <Field label="SNA ID" name="SNA_Id" required />
-        <Field label="Aadhaar / UID" name="uid" required />
-        <Field label="Father's name" name="fathername" required />
-        <Field label="Mother's name" name="mothername" required />
+        <Field label="Candidate MPR ID" name="MPR_Id" required hint="Must be unique across the platform" />
+        <Field label="Candidate SNA ID" name="SNA_Id" required />
+        <Field label="Candidate name" name="name" required />
+        <Field label="Father name" name="fathername" required />
+        <Field label="Mother name" name="mothername" required />
         <Field label="Date of birth" name="dob" type="date" required />
         <SelectField label="Gender" name="gender" required options={GENDERS} />
-        <SelectField label="Category" name="category" required options={CATEGORIES} />
         <SelectField label="Religion" name="religion" required options={RELIGIONS} />
+        <SelectField label="Category" name="category" required options={CATEGORIES} />
         <Field label="Nationality" name="nationality" required defaultValue="Indian" />
-        <Field label="Highest qualification" name="generalqualification" required />
+        <Field label="General qualification" name="generalqualification" required />
+        <Field label="Aadhaar / Passport no" name="uid" required />
       </div>
       <Separator />
       <p className="text-sm font-semibold">Contact</p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Mobile" name="mobile" type="tel" required />
-        <Field label="Email" name="email" type="email" required />
         <Field label="Address" name="address" required className="sm:col-span-2" />
-        <Field label="City" name="city" required />
-        <Field label="District" name="district" required />
         <SelectField label="State" name="state" required options={STATES} defaultValue={batch.state} />
-        <Field label="PIN code" name="pincode" required inputMode="numeric" />
+        <Field label="District" name="district" required />
+        <Field label="City" name="city" required />
+        <Field label="Pincode" name="pincode" required inputMode="numeric" pattern="[0-9]{6}" title="6 digit PIN code" />
+        <Field label="Mobile no" name="mobile" type="tel" required pattern="[6-9][0-9]{9}" title="10 digit mobile number" />
+        <Field label="Email id" name="email" type="email" required />
       </div>
       <Separator />
       <p className="text-sm font-semibold">Training</p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Module" name="module" required defaultValue={batch.courseName} />
-        <Field label="Training hours attended" name="trainingHours" type="number" min={0} required defaultValue={batch.courseDuration} />
-        <Field label="Photo" name="photo" type="file" accept="image/*" hint="Required before the batch can be submitted" className="sm:col-span-2" />
+        <Field label="Sector name" name="sector_name" defaultValue={batch.sectorName} disabled hint="From the batch" />
+        <Field label="Sector code" name="sectorCode" />
+        <Field label="Course name" name="course" defaultValue={batch.courseName} disabled hint="From the batch" />
+        <Field label="Course code" name="courseCode" defaultValue={batch.courseCode} />
+        <Field label="Class room training start date" name="traininstartdate" type="date" required defaultValue={isoDay(batch.startDate)} />
+        <Field label="Class room training end date" name="trainingenddate" type="date" required defaultValue={isoDay(batch.endDate)} />
+        <Field label="No of training hours" name="trainingHours" type="number" min={0} required defaultValue={batch.courseDuration} />
+        <Field label="No of OJT hours" name="ojtHours" type="number" min={0} defaultValue="0" />
+        <Field label="Total no of hours" name="totalhours" type="number" min={0} required defaultValue={batch.courseDuration} />
+        <Field label="Total no of days" name="totaldays" type="number" min={1} required defaultValue={String(daysBetween(batch.startDate, batch.endDate) || "")} />
+        <Field label="Photo" name="photo" type="file" accept="image/*" hint="Required before the batch can be confirmed" className="sm:col-span-2" />
       </div>
     </FormDialog>
   );
 }
 
-export function AddTrainersDialog({ batch, current }: { batch: Batch; current: Trainer[] }) {
-  const trainers = useList<Trainer>(batch.trainingOrganizationId ? `/trainer/tp/${batch.trainingOrganizationId}` : null);
-  const add = useApiMutation((trainerIds: string[]) => api.post(`/batch/bulkaddTrainer/${batch._id}`, { trainerIds }), "Trainers added");
-  const taken = new Set(current.map((trainer) => trainer._id));
-  const available = (trainers.data ?? []).filter((trainer) => !taken.has(trainer._id));
+interface SheetRowProblem {
+  row: number;
+  mprId?: string | null;
+  errors: string[];
+}
+
+function downloadTemplate() {
+  const csv = "\uFEFF" + CANDIDATE_TEMPLATE_HEADERS.join(",") + "\r\n";
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "candidate-template.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+// Many candidates at once from the client's sheet (CSV or Excel). Every row is checked first; one bad row imports nothing.
+export function ImportCandidatesDialog({ batch }: { batch: Batch }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problems, setProblems] = useState<SheetRowProblem[]>([]);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const upload = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const file = new FormData(event.currentTarget).get("file");
+    if (!(file instanceof File) || file.size === 0) return;
+    const body = new FormData();
+    body.append("file", file);
+    setBusy(true);
+    setProblems([]);
+    setMessage(null);
+    try {
+      const { data } = await api.post<{ data: { imported: number } }>(`/batch/importstudents/${batch._id}`, body);
+      toast.success(`${data.data.imported} candidate(s) imported. Add each candidate's photo before confirming.`);
+      await queryClient.invalidateQueries();
+      setOpen(false);
+    } catch (error) {
+      const response = (error as { response?: { data?: { message?: string; rows?: SheetRowProblem[] } } }).response?.data;
+      setMessage(response?.message ?? getErrorMessage(error));
+      setProblems(response?.rows ?? []);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <FormDialog
-      trigger={
-        <Button size="sm">
-          <UserPlus />
-          Add trainers
-        </Button>
-      }
-      title="Add trainers to this batch"
-      description="Pick from your trainers. New trainers are created on the Trainers page."
-      submitLabel="Add selected"
-      onSubmit={async (form) => {
-        const ids = form.getAll("trainerIds").map(String);
-        if (ids.length === 0) {
-          toast.error("Pick at least one trainer");
-          throw new Error("none");
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) {
+          setProblems([]);
+          setMessage(null);
         }
-        await add.mutateAsync(ids);
       }}
     >
-      <CheckboxGroup
-        label="Trainers"
-        name="trainerIds"
-        options={available.map((trainer) => ({
-          value: trainer._id,
-          label: trainer.name,
-          description: [trainer.coursecode, trainer.sector].filter(Boolean).join(" · "),
-        }))}
-        emptyText={trainers.isLoading ? "Loading…" : "All your trainers are already in this batch"}
-      />
-    </FormDialog>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline">
+          <FileUp />
+          Upload candidates
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Upload candidates</DialogTitle>
+          <DialogDescription>
+            Fill the candidate sheet (one row per candidate) and upload it as .csv or .xlsx. Empty sector, course and training columns are taken
+            from this batch. If any row has a problem nothing is imported, so you can fix the sheet and upload it again.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={upload} className="flex flex-col gap-4">
+          <Button type="button" variant="link" className="h-auto w-fit p-0" onClick={downloadTemplate}>
+            <Download />
+            Download the candidate template
+          </Button>
+          <Field label="Candidate sheet" name="file" type="file" accept=".csv,.xlsx" required />
+          {message && (
+            <Alert variant="destructive">
+              <AlertTitle>{message}</AlertTitle>
+              {problems.length > 0 && (
+                <AlertDescription>
+                  <ul className="mt-2 flex max-h-64 flex-col gap-2 overflow-y-auto">
+                    {problems.map((problem) => (
+                      <li key={problem.row}>
+                        <span className="font-medium">
+                          Row {problem.row}
+                          {problem.mprId ? ` (${problem.mprId})` : ""}:
+                        </span>{" "}
+                        {problem.errors.join("; ")}
+                      </li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              )}
+            </Alert>
+          )}
+          <DialogFooter>
+            <Button type="submit" disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" /> : <FileUp />}
+              {busy ? "Checking…" : "Upload"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
-// Shown on a draft the SNA / LC/RC sent back: why, and that it can be resubmitted after fixing.
+
+// Shown on a draft the admin / LC/RC sent back: why, and that it can be confirmed again after fixing.
 export function ReturnedNotice({ batch }: { batch: Batch }) {
   if (batch.batchActivePermission || !batch.rejectedByGovernmentBody) return null;
   return (
     <Alert className="border-warning/30 bg-warning/5">
       <Undo2 className="text-warning" />
-      <AlertTitle>Returned by the {approverOf(batch.schemeType)}</AlertTitle>
-      <AlertDescription>{batch.governmentRejectionReason || "No reason given."} Fix the batch and submit it again.</AlertDescription>
+      <AlertTitle>Returned by the {batchReviewerOf(batch.schemeType)}</AlertTitle>
+      <AlertDescription>{batch.governmentRejectionReason || "No reason given."} Fix the batch and confirm it again.</AlertDescription>
     </Alert>
   );
 }
 
-export function SubmitChecklist({ batch, students, trainers }: { batch: Batch; students: Student[]; trainers: Trainer[] }) {
-  const submit = useApiMutation(() => api.put(`/batch/active/${batch._id}`), "Batch submitted");
+// Trainers are not part of AMASY (client, 2026-12-11): a batch needs candidates with photos only.
+export function SubmitChecklist({ batch, students }: { batch: Batch; students: Student[] }) {
+  const submit = useApiMutation(() => api.put(`/batch/active/${batch._id}`), `Batch confirmed and sent to the ${batchReviewerOf(batch.schemeType)}`);
   const missingPhotos = students.filter((student) => !student.profilepic).length;
   const checks = [
     { done: students.length > 0, label: students.length > 0 ? `${students.length} candidate(s) added` : "Add at least one candidate" },
     { done: students.length > 0 && missingPhotos === 0, label: missingPhotos ? `${missingPhotos} candidate(s) without a photo` : "Every candidate has a photo" },
-    { done: trainers.length > 0, label: trainers.length > 0 ? `${trainers.length} trainer(s) added` : "Add at least one trainer" },
   ];
   const ready = checks.every((check) => check.done);
 
   return (
     <div className="rounded-lg border bg-muted/30 p-4">
-      <p className="text-sm font-semibold">Ready to submit?</p>
+      <p className="text-sm font-semibold">Ready to confirm?</p>
       <ul className="mt-3 flex flex-col gap-2">
         {checks.map((check) => (
           <li key={check.label} className="flex items-center gap-2 text-sm">
@@ -238,12 +330,12 @@ export function SubmitChecklist({ batch, students, trainers }: { batch: Batch; s
         trigger={
           <Button className="mt-4 w-full" disabled={!ready}>
             <Send />
-            Submit batch
+            Confirm batch
           </Button>
         }
-        title="Submit this batch?"
-        description={`Candidates can no longer be added. The batch goes to the ${approverOf(batch.schemeType)} for approval, then you upload the payment proof.`}
-        confirmLabel="Submit"
+        title="Confirm this batch?"
+        description={`The batch is locked (no more candidates) and goes to the ${batchReviewerOf(batch.schemeType)} for further processing. You get the payment invoice and upload the payment proof under Payments.`}
+        confirmLabel="Confirm batch"
         onConfirm={() => submit.mutateAsync(undefined)}
       />
     </div>
@@ -255,7 +347,6 @@ function ManageContent({ id }: { id: string }) {
   if (isLoading || !batch) return <LoadingRows rows={8} />;
 
   const students = batch.students.filter((student): student is Student => typeof student === "object");
-  const trainers = (batch.trainers ?? []).filter((trainer): trainer is Trainer => typeof trainer === "object");
   const draft = !batch.batchActivePermission;
 
   return (
@@ -265,14 +356,11 @@ function ManageContent({ id }: { id: string }) {
         <TabsTrigger value="candidates">
           Candidates <Badge variant="secondary">{students.length}</Badge>
         </TabsTrigger>
-        <TabsTrigger value="trainers">
-          Trainers <Badge variant="secondary">{trainers.length}</Badge>
-        </TabsTrigger>
       </TabsList>
 
       <TabsContent value="overview" className="mt-4 flex flex-col gap-6">
         <ReturnedNotice batch={batch} />
-        {draft && <SubmitChecklist batch={batch} students={students} trainers={trainers} />}
+        {draft && <SubmitChecklist batch={batch} students={students} />}
         <DetailList
           items={[
             ["ABN", batch.ABN_Number],
@@ -291,7 +379,8 @@ function ManageContent({ id }: { id: string }) {
 
       <TabsContent value="candidates" className="mt-4 flex flex-col gap-4">
         {draft && (
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-2">
+            <ImportCandidatesDialog batch={batch} />
             <AddCandidateDialog batch={batch} />
           </div>
         )}
@@ -340,38 +429,6 @@ function ManageContent({ id }: { id: string }) {
         )}
       </TabsContent>
 
-      <TabsContent value="trainers" className="mt-4 flex flex-col gap-4">
-        {!batch.certificateIssued && (
-          <div className="flex justify-end">
-            <AddTrainersDialog batch={batch} current={trainers} />
-          </div>
-        )}
-        {trainers.length === 0 ? (
-          <EmptyState icon={UserRound} title="No trainers yet" />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Trainer</TableHead>
-                <TableHead className="hidden sm:table-cell">Phone</TableHead>
-                <TableHead className="text-right">Course</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {trainers.map((trainer) => (
-                <TableRow key={trainer._id}>
-                  <TableCell>
-                    <p className="font-medium">{trainer.name}</p>
-                    <p className="text-xs text-muted-foreground">{trainer.email}</p>
-                  </TableCell>
-                  <TableCell className="hidden sm:table-cell">{trainer.phoneNumber}</TableCell>
-                  <TableCell className="text-right">{trainer.coursecode}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </TabsContent>
     </Tabs>
   );
 }

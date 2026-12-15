@@ -20,7 +20,7 @@ export interface RoleConfig {
   registerPath?: string;
   /** Portal has a "forgot password" flow (/forgot-password?portal=<slug>). */
   forgotPassword?: boolean;
-  /** Not offered on the portal chooser (assessment agencies are not used in AMASY; CUTM assesses). */
+  /** Not offered on the AMASY portal chooser: assessment agencies (CUTM assesses) and the separate RailTel ToA logins. */
   hidden?: boolean;
 }
 
@@ -76,6 +76,7 @@ export const ROLE_CONFIG: Record<PortalSlug, RoleConfig> = {
     loginPath: "/toa/tp/login",
     emailField: "email",
     forgotPassword: true,
+    hidden: true,
   },
   "toa-assessor": {
     role: "ToaAssessor",
@@ -85,6 +86,7 @@ export const ROLE_CONFIG: Record<PortalSlug, RoleConfig> = {
     loginPath: "/toa/assessor/login",
     emailField: "email",
     forgotPassword: true,
+    hidden: true,
   },
   "toa-admin": {
     role: "ToaAdmin",
@@ -94,6 +96,7 @@ export const ROLE_CONFIG: Record<PortalSlug, RoleConfig> = {
     loginPath: "/toa/admin/login",
     emailField: "email",
     forgotPassword: true,
+    hidden: true,
   },
 };
 

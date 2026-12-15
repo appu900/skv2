@@ -15,14 +15,13 @@ import {
   MapPin,
   Phone,
   Search,
-  UserRound,
   Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import type { Batch, Student, Trainer } from "@/lib/api/models";
+import type { Batch, Student } from "@/lib/api/models";
 import { useItem } from "@/lib/api/use-item";
-import { approverOf, batchStage, formatCurrency, formatDate } from "@/lib/domain/stages";
+import { batchStage, formatCurrency, formatDate } from "@/lib/domain/stages";
 import { cn } from "@/lib/utils";
 import { DetailList } from "@/components/shared/detail-list";
 import { FileLink } from "@/components/shared/file-link";
@@ -34,14 +33,13 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AddCandidateDialog, AddTrainersDialog, PhotoUpload, ReturnedNotice, SubmitChecklist } from "./batch-manage";
+import { AddCandidateDialog, ImportCandidatesDialog, PhotoUpload, ReturnedNotice, SubmitChecklist } from "./batch-manage";
 import { fileUrl } from "@/lib/api/files";
 
 const initials = (name: string) =>
@@ -58,7 +56,8 @@ const maskUid = (uid?: string) => (uid ? `XXXX XXXX ${uid.slice(-4)}` : undefine
 // ---------------------------------------------------------------- progress
 
 function journey(batch: Batch) {
-  const approval = `${approverOf(batch.schemeType)} approval`;
+  // government batches go to the admin once confirmed; corporate ones still need the LC/RC
+  const approval = batch.schemeType === "Corporate" ? "LC/RC approval" : "Confirmed";
   const steps = ["Draft", approval, "Payment", "Assessment", "Certified"];
   let current = 0;
   if (batch.certificateIssued) current = steps.length;
@@ -208,15 +207,15 @@ function CandidateSheet({ student, editable, onOpenChange }: { student: Student 
                   Training
                 </h3>
                 <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl border border-success/20 bg-success/[0.04] dark:bg-success/[0.07] p-4">
-                  <Fact label="Course">{student.course}</Fact>
-                  <Fact label="Module">{student.module}</Fact>
-                  <Fact label="Sector">{student.sector_name}</Fact>
+                  <Fact label="Course">{[student.course, student.courseCode].filter(Boolean).join(" · ")}</Fact>
+                  <Fact label="Sector">{[student.sector_name, student.sectorCode].filter(Boolean).join(" · ")}</Fact>
                   <Fact label="Centre code">{student.cenid}</Fact>
+                  <Fact label="OJT hours">{student.ojtHours}</Fact>
                   <Fact icon={CalendarDays} label="Training period">
                     {student.traininstartdate && `${formatDate(student.traininstartdate)} – ${formatDate(student.trainingenddate)}`}
                   </Fact>
-                  <Fact icon={Clock} label="Hours attended">
-                    {student.trainingHours !== undefined && `${student.trainingHours} of ${student.totalhours ?? "—"} h`}
+                  <Fact icon={Clock} label="Training hours">
+                    {student.trainingHours !== undefined && `${student.trainingHours} h (total ${student.totalhours ?? "—"} h)`}
                   </Fact>
                   <Fact label="Training days">{student.totaldays}</Fact>
                   <Fact label="Enrolled on">{student.createdAt && formatDate(student.createdAt)}</Fact>
@@ -277,7 +276,6 @@ export function BatchDetailPage({ id }: { id: string }) {
   }
 
   const students = batch.students.filter((student): student is Student => typeof student === "object");
-  const trainers = (batch.trainers ?? []).filter((trainer): trainer is Trainer => typeof trainer === "object");
   const draft = !batch.batchActivePermission;
   const withPhoto = students.filter((student) => student.profilepic).length;
   const shown = students.filter((student) => matches(search, student.name, student.MPR_Id, student.redg_No, student.mobile));
@@ -315,7 +313,12 @@ export function BatchDetailPage({ id }: { id: string }) {
                 </span>
               </p>
             </div>
-            {draft && <AddCandidateDialog batch={batch} />}
+            {draft && (
+              <div className="flex flex-wrap gap-2">
+                <ImportCandidatesDialog batch={batch} />
+                <AddCandidateDialog batch={batch} />
+              </div>
+            )}
           </div>
           <Separator />
           <Journey batch={batch} />
@@ -325,14 +328,13 @@ export function BatchDetailPage({ id }: { id: string }) {
       <StatGrid>
         <StatCard label="Candidates" value={students.length} hint={draft ? "Can still be added" : "Enrolment closed"} icon={Users} />
         <StatCard label="Photos" value={`${withPhoto}/${students.length}`} hint={withPhoto === students.length ? "All uploaded" : "Missing photos block submission"} icon={Camera} tone={withPhoto === students.length ? "success" : "warning"} />
-        <StatCard label="Trainers" value={trainers.length} hint={trainers.length ? trainers.map((trainer) => trainer.name).join(", ") : "Add at least one"} icon={UserRound} tone="info" />
         <StatCard label="Amount payable" value={batch.amountToPaid ? formatCurrency(batch.amountToPaid) : "—"} hint={batch.paymentStatus ? "Paid" : batch.amountToPaid ? "Calculated on submission" : "After submission"} icon={Wallet} tone={batch.paymentStatus ? "success" : "primary"} />
       </StatGrid>
 
       <ReturnedNotice batch={batch} />
       {draft && (
         <div className="max-w-xl">
-          <SubmitChecklist batch={batch} students={students} trainers={trainers} />
+          <SubmitChecklist batch={batch} students={students} />
         </div>
       )}
 
@@ -340,9 +342,6 @@ export function BatchDetailPage({ id }: { id: string }) {
         <TabsList>
           <TabsTrigger value="candidates">
             Candidates <Badge variant="secondary">{students.length}</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="trainers">
-            Trainers <Badge variant="secondary">{trainers.length}</Badge>
           </TabsTrigger>
           <TabsTrigger value="details">Batch details</TabsTrigger>
         </TabsList>
@@ -371,61 +370,6 @@ export function BatchDetailPage({ id }: { id: string }) {
           )}
         </TabsContent>
 
-        <TabsContent value="trainers" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Trainers</CardTitle>
-              <CardDescription>Who trains this batch</CardDescription>
-              {!batch.certificateIssued && (
-                <div className="col-start-2 row-span-2 row-start-1 self-start justify-self-end">
-                  <AddTrainersDialog batch={batch} current={trainers} />
-                </div>
-              )}
-            </CardHeader>
-            <CardContent>
-              {trainers.length === 0 ? (
-                <EmptyState icon={UserRound} title="No trainers yet" />
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Trainer</TableHead>
-                      <TableHead className="hidden sm:table-cell">Phone</TableHead>
-                      <TableHead className="hidden md:table-cell">Course</TableHead>
-                      <TableHead className="text-right">Result sheet</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {trainers.map((trainer) => (
-                      <TableRow key={trainer._id}>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <Avatar className="size-9">
-                              {trainer.profilePic && <AvatarImage src={fileUrl(trainer.profilePic)} alt="" className="object-cover" />}
-                              <AvatarFallback className="text-xs">{initials(trainer.name)}</AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <p className="font-medium">{trainer.name}</p>
-                              <p className="text-xs text-muted-foreground">{trainer.email}</p>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="hidden sm:table-cell">{trainer.phoneNumber}</TableCell>
-                        <TableCell className="hidden md:table-cell">
-                          <p>{trainer.coursecode}</p>
-                          <p className="text-xs text-muted-foreground">{trainer.sector}</p>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <FileLink href={trainer.resultSheet} label="Open" />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
 
         <TabsContent value="details" className="mt-4 grid gap-6 lg:grid-cols-2">
           <Card>

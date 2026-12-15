@@ -129,7 +129,7 @@ export function TrainingPartnerDashboard() {
 
           <QuickActions
             actions={[
-              { title: "Create a batch", description: "Then add candidates and trainers", href: "/tp/batches", icon: Plus },
+              { title: "Create a batch", description: "Then add its candidates", href: "/tp/batches", icon: Plus },
               { title: "Add a centre", description: "Sent to the SNA for approval", href: "/tp/centres", icon: School },
               { title: "Upload payment proof", description: "For submitted batches", href: "/tp/payments", icon: Upload },
               { title: "Download certificates", description: "Completed batches", href: "/tp/results", icon: Award },

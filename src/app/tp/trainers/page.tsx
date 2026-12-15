@@ -1,5 +1,6 @@
-import { TrainersPage } from "@/features/tp/trainers";
+import { redirect } from "next/navigation";
 
+// Trainers are not part of AMASY (client, 2026-12-11).
 export default function Page() {
-  return <TrainersPage />;
+  redirect("/tp/batches");
 }

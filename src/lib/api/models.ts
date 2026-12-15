@@ -106,6 +106,9 @@ export interface Student {
   sector_name?: string;
   course?: string;
   module?: string;
+  sectorCode?: string;
+  courseCode?: string;
+  ojtHours?: number;
   cenid?: string;
   traininstartdate?: string;
   trainingenddate?: string;

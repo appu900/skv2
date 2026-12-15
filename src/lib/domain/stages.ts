@@ -18,8 +18,10 @@ export interface BatchFlags {
   certificateIssued?: boolean;
 }
 
-// Who approves centres and batches of a scheme type: the SNA for government, the LC/RC for corporate.
+// Who approves centres of a scheme type: the SNA for government, the LC/RC for corporate.
 export const approverOf = (schemeType?: string) => (schemeType === "Corporate" ? "LC/RC" : "SNA");
+// Who receives a confirmed batch: the admin for government schemes, the LC/RC for corporate (client, 2026-12-11).
+export const batchReviewerOf = (schemeType?: string) => (schemeType === "Corporate" ? "LC/RC" : "admin");
 
 export function batchStage(batch: BatchFlags): Stage {
   if (batch.certificateIssued) return { label: "Completed", tone: "success" };

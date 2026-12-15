@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Eye, Layers, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api/client";
-import type { Batch, Centre, Course } from "@/lib/api/models";
+import type { Batch, Centre, Course, TrainingPartner } from "@/lib/api/models";
 import { useApiMutation } from "@/lib/api/use-api-mutation";
 import { useList } from "@/lib/api/use-list";
 import { batchStage, formatDate } from "@/lib/domain/stages";
@@ -37,7 +37,8 @@ const tabOf = (batch: Batch): Exclude<Tab, "all"> => {
 const approvedFor = (centre: Centre, scheme?: string) =>
   Boolean(scheme) && centre.schemes.some((entry) => entry.schemeName === scheme && entry.approveStatus);
 
-function CreateBatchDialog({ centres, scheme, disabled }: { centres: Centre[]; scheme?: string; disabled?: boolean }) {
+function CreateBatchDialog({ centres, tp, disabled }: { centres: Centre[]; tp?: TrainingPartner; disabled?: boolean }) {
+  const scheme = tp?.scheme;
   const courses = useList<Course>("/course/course");
   const [centreId, setCentreId] = useState("");
   const [courseId, setCourseId] = useState("");
@@ -49,10 +50,13 @@ function CreateBatchDialog({ centres, scheme, disabled }: { centres: Centre[]; s
   const readyCentres = centres.filter((item) => approvedFor(item, scheme));
   const waitingCentres = centres.length - readyCentres.length;
   const centre = readyCentres.find((item) => item._id === centreId);
-  const centreCourseIds = new Set(
-    (centre?.sectors ?? []).flatMap((sector) => (typeof sector === "object" ? (sector.courses ?? []).map((course) => course._id) : []))
-  );
-  const courseOptions = (courses.data ?? []).filter((course) => centreCourseIds.size === 0 || centreCourseIds.has(course._id));
+  // the courses (or else sectors) the TP added on its profile; every course while it has added none
+  const allCourses = courses.data ?? [];
+  const courseOptions = tp?.courses?.length
+    ? allCourses.filter((course) => tp.courses?.includes(course.courseName))
+    : tp?.sector?.length
+      ? allCourses.filter((course) => tp.sector?.includes(course.sectorName))
+      : allCourses;
 
   const reset = () => {
     setCentreId("");
@@ -69,7 +73,7 @@ function CreateBatchDialog({ centres, scheme, disabled }: { centres: Centre[]; s
         </Button>
       }
       title="Create a batch"
-      description={`${scheme ? `${scheme} batch. ` : ""}Pick the centre first; courses follow from it. You add candidates and trainers next.`}
+      description={`${scheme ? `${scheme} batch. ` : ""}Pick the centre and one of your courses. You add candidates next.`}
       submitLabel="Create batch"
       onSubmit={async (form) => {
         const course = courseOptions.find((item) => item._id === courseId);
@@ -119,7 +123,7 @@ function CreateBatchDialog({ centres, scheme, disabled }: { centres: Centre[]; s
           required
           value={courseId}
           onValueChange={setCourseId}
-          placeholder={centre ? "Select…" : "Pick a centre first"}
+          placeholder={courseOptions.length ? "Select…" : "Add your courses on the Profile page"}
           options={courseOptions.map((course) => ({ value: course._id, label: `${course.courseName} (${course.courseCode})` }))}
           className="sm:col-span-2"
         />
@@ -152,8 +156,8 @@ export function BatchesPage() {
     <>
       <PageHeader
         title="Batches"
-        description="Create a batch, add candidates (with photos) and trainers, then submit it for assessment."
-        actions={<CreateBatchDialog centres={centres.data ?? []} scheme={profile.data?.scheme} disabled={!approved} />}
+        description="Create a batch, add its candidates (with photos), then confirm it. A confirmed batch goes to the admin."
+        actions={<CreateBatchDialog centres={centres.data ?? []} tp={profile.data} disabled={!approved} />}
       />
       <ListCard
         toolbar={

@@ -61,7 +61,7 @@ export const NAVIGATION: Record<PortalSlug, NavSection[]> = {
     {
       title: "Operations",
       items: [
-        { title: "Batches", href: "/admin/batches", icon: Layers, summary: "All batches with filters by state, sector, course and training partner." },
+        { title: "Batches", href: "/admin/batches", icon: Layers, summary: "Batches confirmed by training partners: review, send back, follow payment and assessment." },
         { title: "Payments", href: "/admin/payments", icon: Wallet, summary: "Confirm corporate and government batch payments, set corporate amounts." },
         { title: "Assessments", href: "/admin/exams", icon: CalendarCheck, summary: "CUTM assesses paid batches: assessor, attendance, marks and sheets." },
         { title: "Certificates", href: "/admin/certificates", icon: Award, summary: "Publish certificates for completed exams and follow the generation job." },
@@ -101,8 +101,7 @@ export const NAVIGATION: Record<PortalSlug, NavSection[]> = {
       title: "Training",
       items: [
         { title: "Centres", href: "/tp/centres", icon: School, summary: "Create centres, update details and see SNA approval per scheme." },
-        { title: "Batches", href: "/tp/batches", icon: Layers, summary: "Create batches, add candidates and trainers, submit for assessment." },
-        { title: "Trainers", href: "/tp/trainers", icon: UserRound, summary: "Trainer records and result sheets." },
+        { title: "Batches", href: "/tp/batches", icon: Layers, summary: "Create batches, add candidates, confirm for assessment." },
       ],
     },
     {
