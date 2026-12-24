@@ -14,6 +14,7 @@ import { StageBadge } from "@/components/dashboard/stage-badge";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useTrainingPartner } from "./use-training-partner";
+import { Abn } from "@/components/shared/abn";
 
 export function ResultsPage() {
   const { tpId } = useTrainingPartner();
@@ -48,7 +49,7 @@ export function ResultsPage() {
               {rows.map((batch) => (
                 <TableRow key={batch._id}>
                   <TableCell>
-                    <p className="font-medium">{batch.ABN_Number}</p>
+                    <Abn value={batch.ABN_Number} />
                     <p className="text-xs text-muted-foreground">{batch.courseName}</p>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{batch.centerName}</TableCell>

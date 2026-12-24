@@ -51,6 +51,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { MarksDialog } from "./marks-dialog";
 import { fileUrl } from "@/lib/api/files";
 import { downloadFile } from "@/lib/api/download";
+import { Abn } from "@/components/shared/abn";
 
 const initials = (name: string) =>
   name
@@ -335,7 +336,7 @@ export function ExamDetailPage({ id }: { id: string }) {
                 <StageBadge stage={examStage(exam)} />
               </div>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <span className="font-mono">{exam.batchABN}</span>
+                <Abn value={exam.batchABN} size="lg" />
                 <span className="inline-flex items-center gap-1">
                   <Building2 className="size-3.5" />
                   {exam.TrainingOrganization} · {exam.CenterName}

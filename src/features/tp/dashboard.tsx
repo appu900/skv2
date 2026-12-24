@@ -17,6 +17,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Abn } from "@/components/shared/abn";
 
 const PIPELINE = ["Draft", "Awaiting approval", "Payment due", "Payment under review", "Awaiting assessment", "In assessment", "Completed"];
 
@@ -88,8 +89,8 @@ export function TrainingPartnerDashboard() {
                   {list.slice(0, 6).map((batch) => (
                     <TableRow key={batch._id}>
                       <TableCell>
-                        <p className="font-medium">{batch.courseName}</p>
-                        <p className="text-xs text-muted-foreground">{batch.ABN_Number || "—"}</p>
+                        <Abn value={batch.ABN_Number} />
+                        <p className="text-xs text-muted-foreground">{batch.courseName}</p>
                       </TableCell>
                       <TableCell className="hidden md:table-cell">{batch.centerName}</TableCell>
                       <TableCell className="hidden tabular-nums sm:table-cell">{batch.students?.length || 0}</TableCell>

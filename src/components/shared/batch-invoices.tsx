@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Abn } from "@/components/shared/abn";
 
 type Tab = "all" | "unpaid" | "paid" | "cancelled";
 
@@ -122,7 +123,7 @@ export function BatchInvoicesPage({ admin }: { admin?: boolean }) {
                       <p className="text-xs text-muted-foreground">{formatDate(invoice.issuedAt)}</p>
                     </TableCell>
                     <TableCell>
-                      <p className="font-medium">{invoice.BatchId?.ABN_Number ?? "—"}</p>
+                      <Abn value={invoice.BatchId?.ABN_Number} />
                       <p className="text-xs text-muted-foreground">{invoice.BatchId?.courseName}</p>
                     </TableCell>
                     {admin && (

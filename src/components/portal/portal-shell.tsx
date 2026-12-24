@@ -19,6 +19,7 @@ import {
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "./app-sidebar";
 import { PortalTheme, ThemeToggle } from "./theme-toggle";
+import { AbnSearch } from "./abn-search";
 
 // Portal > section > page, derived from the navigation config.
 function useBreadcrumbs(portal: PortalSlug) {
@@ -83,7 +84,8 @@ export function PortalShell({ portal, children }: { portal: PortalSlug; children
           <Suspense fallback={<span className="text-sm text-muted-foreground">{ROLE_CONFIG[portal].label}</span>}>
             <PortalBreadcrumbs portal={portal} />
           </Suspense>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <AbnSearch portal={portal} />
             <ThemeToggle />
           </div>
         </header>

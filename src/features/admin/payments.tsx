@@ -22,15 +22,16 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { BatchSheet } from "@/components/shared/batch-sheet";
+import { Abn } from "@/components/shared/abn";
 
 type Tab = "confirm" | "corporate" | "confirmed";
 
 function BatchCell({ batch }: { batch: Batch }) {
   return (
     <>
-      <p className="font-medium">{batch.ABN_Number || batch.courseName}</p>
+      <Abn value={batch.ABN_Number} />
       <p className="text-xs text-muted-foreground">
-        {batch.trainingOrganization} · {batch.students.length} candidates
+        {batch.courseName} · {batch.trainingOrganization} · {batch.students.length} candidates
       </p>
     </>
   );

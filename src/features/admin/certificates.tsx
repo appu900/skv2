@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Abn } from "@/components/shared/abn";
 
 type Tab = "ready" | "published" | "all";
 
@@ -130,9 +131,9 @@ export function CertificatesPage() {
                 return (
                   <TableRow key={exam._id}>
                     <TableCell>
-                      <p className="font-medium">{exam.course}</p>
+                      <Abn value={exam.batchABN} />
                       <p className="text-xs text-muted-foreground">
-                        {exam.batchABN} · {exam.TrainingOrganization}
+                        {exam.course} · {exam.TrainingOrganization}
                       </p>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">{exam.cutmAssessorName || "—"}</TableCell>

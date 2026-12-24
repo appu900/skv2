@@ -16,6 +16,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Abn } from "@/components/shared/abn";
 
 function RowsSkeleton() {
   return (
@@ -139,7 +140,7 @@ export function AdminDashboard() {
                 {payments.data.slice(0, 6).map((batch) => (
                   <TableRow key={batch._id}>
                     <TableCell>
-                      <p className="font-medium">{batch.ABN_Number || "—"}</p>
+                      <Abn value={batch.ABN_Number} />
                       <p className="text-xs text-muted-foreground">{batch.courseName}</p>
                     </TableCell>
                     <TableCell>{batch.trainingOrganization}</TableCell>

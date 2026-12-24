@@ -16,6 +16,7 @@ import { StatusTabs } from "@/components/shared/status-tabs";
 import { StageBadge } from "@/components/dashboard/stage-badge";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Abn, useUrlSearch } from "@/components/shared/abn";
 
 type Tab = "all" | "approval" | "payment" | "assessment" | "completed";
 
@@ -31,7 +32,7 @@ const tabOf = (batch: Batch): Exclude<Tab, "all"> => {
 function SnaBatchList({ results }: { results?: boolean }) {
   const { data: session } = useSession();
   const [tab, setTab] = useState<Tab>("all");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlSearch();
   const batches = useList<Batch>("/sna/batches/all/query");
 
   const list = (batches.data ?? []).filter((batch) => !results || batch.isAssigned || batch.certificateIssued);
@@ -93,7 +94,7 @@ function SnaBatchList({ results }: { results?: boolean }) {
               {rows.map((batch) => (
                 <TableRow key={batch._id}>
                   <TableCell>
-                    <p className="font-medium">{batch.ABN_Number}</p>
+                    <Abn value={batch.ABN_Number} />
                     <p className="text-xs text-muted-foreground">{batch.courseName}</p>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{batch.trainingOrganization}</TableCell>

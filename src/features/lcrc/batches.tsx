@@ -20,6 +20,7 @@ import { StageBadge } from "@/components/dashboard/stage-badge";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Abn, useUrlSearch } from "@/components/shared/abn";
 
 type Tab = "pending" | "all";
 
@@ -63,7 +64,7 @@ function RejectBatch({ batch }: { batch: Batch }) {
 
 export function LcrcBatchesPage() {
   const [tab, setTab] = useState<Tab>("pending");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlSearch();
   const pending = useList<Batch>("/lcrc/batches?status=pending");
   const all = useList<Batch>("/lcrc/batches");
 
@@ -113,7 +114,7 @@ export function LcrcBatchesPage() {
                 return (
                   <TableRow key={batch._id}>
                     <TableCell>
-                      <p className="font-medium">{batch.ABN_Number || "Draft"}</p>
+                      <Abn value={batch.ABN_Number} />
                       <p className="text-xs text-muted-foreground">{batch.courseName}</p>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">{batch.trainingOrganization}</TableCell>

@@ -15,6 +15,7 @@ import { StatusTabs } from "@/components/shared/status-tabs";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CertificateStatus, ResultsSheet } from "@/features/admin/certificates";
+import { Abn } from "@/components/shared/abn";
 
 type Tab = "review" | "published" | "all";
 
@@ -76,9 +77,9 @@ export function LcrcResultsPage() {
               {rows.map((exam) => (
                 <TableRow key={exam._id}>
                   <TableCell>
-                    <p className="font-medium">{exam.course}</p>
+                    <Abn value={exam.batchABN} />
                     <p className="text-xs text-muted-foreground">
-                      {exam.batchABN} · {exam.TrainingOrganization}
+                      {exam.course} · {exam.TrainingOrganization}
                     </p>
                     {exam.assesmentdate && <p className="text-xs text-muted-foreground">Assessed {formatDate(exam.assesmentdate)}</p>}
                   </TableCell>

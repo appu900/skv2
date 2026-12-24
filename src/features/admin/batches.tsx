@@ -19,6 +19,7 @@ import { BatchSheet } from "@/components/shared/batch-sheet";
 import { TextareaField } from "@/components/shared/field";
 import { FormDialog } from "@/components/shared/form-dialog";
 import { Button } from "@/components/ui/button";
+import { Abn, useUrlSearch } from "@/components/shared/abn";
 
 const STAGES = ["Awaiting approval", "Payment due", "Payment under review", "Awaiting assessment", "In assessment", "Completed"];
 
@@ -47,7 +48,7 @@ function SendBackDialog({ batch }: { batch: Batch }) {
 }
 
 export function BatchesPage() {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlSearch();
   const [stage, setStage] = useState("all");
   const { data: all = [], isLoading } = useList<Batch>("/batch");
   const data = all.filter(confirmed);
@@ -102,8 +103,8 @@ export function BatchesPage() {
               {rows.map((batch) => (
                 <TableRow key={batch._id}>
                   <TableCell>
-                    <p className="font-medium">{batch.courseName}</p>
-                    <p className="text-xs text-muted-foreground">{batch.ABN_Number || "—"}</p>
+                    <Abn value={batch.ABN_Number} />
+                    <p className="text-xs text-muted-foreground">{batch.courseName}</p>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
                     <p>{batch.trainingOrganization}</p>

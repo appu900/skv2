@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fileUrl } from "@/lib/api/files";
+import { Abn } from "@/components/shared/abn";
 
 // No assessment agency in AMASY (client, 2026-11-24): CUTM conducts every assessment itself.
 function StartAssessmentDialog() {
@@ -155,9 +156,9 @@ export function ExamsPage() {
               {rows.map((exam) => (
                 <TableRow key={exam._id}>
                   <TableCell>
-                    <p className="font-medium">{exam.course}</p>
+                    <Abn value={exam.batchABN} />
                     <p className="text-xs text-muted-foreground">
-                      {exam.batchABN} · {exam.TrainingOrganization}
+                      {exam.course} · {exam.TrainingOrganization}
                     </p>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{exam.cutmAssessorName || <span className="text-muted-foreground">Not assigned</span>}</TableCell>

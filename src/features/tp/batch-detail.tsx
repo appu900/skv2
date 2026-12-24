@@ -41,6 +41,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AddCandidateDialog, ImportCandidatesDialog, PhotoUpload, ReturnedNotice, SubmitChecklist } from "./batch-manage";
 import { fileUrl } from "@/lib/api/files";
+import { Abn } from "@/components/shared/abn";
 
 const initials = (name: string) =>
   name
@@ -299,7 +300,7 @@ export function BatchDetailPage({ id }: { id: string }) {
                 <StageBadge stage={batchStage(batch)} />
               </div>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <span className="font-mono">{batch.ABN_Number}</span>
+                <Abn value={batch.ABN_Number} size="lg" />
                 <span className="inline-flex items-center gap-1">
                   <Building2 className="size-3.5" />
                   {batch.centerName}

@@ -20,9 +20,26 @@ import { StageBadge } from "@/components/dashboard/stage-badge";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { BatchManageSheet } from "./batch-manage";
 import { useTrainingPartner } from "./use-training-partner";
+import { Abn, useUrlSearch } from "@/components/shared/abn";
+import { useItem } from "@/lib/api/use-item";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 type Tab = "all" | "draft" | "running" | "completed";
 
@@ -35,23 +52,53 @@ const tabOf = (batch: Batch): Exclude<Tab, "all"> => {
 
 // A batch runs the scheme the TP chose at signup, on a centre approved for it (SNA, or LC/RC for corporate).
 const approvedFor = (centre: Centre, scheme?: string) =>
-  Boolean(scheme) && centre.schemes.some((entry) => entry.schemeName === scheme && entry.approveStatus);
+  Boolean(scheme) &&
+  centre.schemes.some(
+    (entry) => entry.schemeName === scheme && entry.approveStatus,
+  );
 
-function CreateBatchDialog({ centres, tp, disabled }: { centres: Centre[]; tp?: TrainingPartner; disabled?: boolean }) {
+function CreateBatchDialog({
+  centres,
+  tp,
+  disabled,
+}: {
+  centres: Centre[];
+  tp?: TrainingPartner;
+  disabled?: boolean;
+}) {
   const scheme = tp?.scheme;
   const courses = useList<Course>("/course/course");
   const [centreId, setCentreId] = useState("");
   const [courseId, setCourseId] = useState("");
-  const create = useApiMutation((body: Record<string, unknown>) => api.post("/batch/create", body), (result) => {
-    const abn = (result as { data?: { data?: Batch } }).data?.data?.ABN_Number;
-    return abn ? `Batch ${abn} created` : "Batch created";
-  });
+  const [created, setCreated] = useState<Batch | null>(null);
+  const create = useApiMutation(
+    (body: Record<string, unknown>) =>
+      api.post<{ data: Batch }>("/batch/create", body),
+    (result) => {
+      const abn = (result as { data?: { data?: Batch } }).data?.data
+        ?.ABN_Number;
+      return abn ? `Batch ${abn} created` : "Batch created";
+    },
+  );
 
   const readyCentres = centres.filter((item) => approvedFor(item, scheme));
   const waitingCentres = centres.length - readyCentres.length;
   const centre = readyCentres.find((item) => item._id === centreId);
   // only the courses the TP selected on its Courses page (the ABN is built from the course code)
-  const courseOptions = (courses.data ?? []).filter((course) => tp?.courses?.includes(course.courseName));
+  const courseOptions = (courses.data ?? []).filter((course) =>
+    tp?.courses?.includes(course.courseName),
+  );
+  const chosenCourse = courseOptions.find((item) => item._id === courseId);
+  // the ABN this batch will get, before it is created (the running number is fixed on creation)
+  const preview = useItem<{
+    prefix: string;
+    nextNumber: number;
+    example: string;
+  }>(
+    centre && chosenCourse
+      ? `/batch/abn-preview?centerId=${centre._id}&courseCode=${encodeURIComponent(chosenCourse.courseCode)}`
+      : null,
+  );
 
   const reset = () => {
     setCentreId("");
@@ -59,111 +106,214 @@ function CreateBatchDialog({ centres, tp, disabled }: { centres: Centre[]; tp?: 
   };
 
   return (
-    <FormDialog
-      wide
-      trigger={
-        <Button disabled={disabled}>
-          <Plus />
-          New batch
-        </Button>
-      }
-      title="Create a batch"
-      description={`${scheme ? `${scheme} batch. ` : ""}Pick the centre and one of your courses. You add candidates next.`}
-      submitLabel="Create batch"
-      onSubmit={async (form) => {
-        const course = courseOptions.find((item) => item._id === courseId);
-        const startDate = String(form.get("startDate"));
-        const endDate = String(form.get("endDate"));
-        if (!centre || !course) {
-          toast.error("Choose a centre and a course");
-          throw new Error("incomplete");
+    <>
+      <FormDialog
+        wide
+        trigger={
+          <Button disabled={disabled}>
+            <Plus />
+            New batch
+          </Button>
         }
-        if (endDate < startDate) {
-          toast.error("The end date is before the start date");
-          throw new Error("dates");
-        }
-        await create.mutateAsync({
-          centerId: centre._id,
-          centerName: centre.name,
-          CenterCode: centre.centerId,
-          state: centre.state,
-          courseName: course.courseName,
-          courseCode: course.courseCode,
-          sectorName: course.sectorName,
-          courseDuration: course.duration,
-          courseLevel: course.ncrfLevel !== undefined ? String(course.ncrfLevel) : undefined,
-          courseCredit: course.totalCredit !== undefined ? String(course.totalCredit) : undefined,
-          startDate,
-          endDate,
-        });
-        reset();
-      }}
-    >
-      <SelectField
-        label="Centre"
-        name="centre"
-        required
-        value={centreId}
-        onValueChange={(value) => {
-          setCentreId(value);
-          setCourseId("");
+        title="Create a batch"
+        description={`${scheme ? `${scheme} batch. ` : ""}Pick the centre and one of your courses. You add candidates next.`}
+        submitLabel="Create batch"
+        onSubmit={async (form) => {
+          const course = courseOptions.find((item) => item._id === courseId);
+          const startDate = String(form.get("startDate"));
+          const endDate = String(form.get("endDate"));
+          if (!centre || !course) {
+            toast.error("Choose a centre and a course");
+            throw new Error("incomplete");
+          }
+          if (endDate < startDate) {
+            toast.error("The end date is before the start date");
+            throw new Error("dates");
+          }
+          const response = await create.mutateAsync({
+            centerId: centre._id,
+            centerName: centre.name,
+            CenterCode: centre.centerId,
+            state: centre.state,
+            courseName: course.courseName,
+            courseCode: course.courseCode,
+            sectorName: course.sectorName,
+            courseDuration: course.duration,
+            courseLevel:
+              course.ncrfLevel !== undefined
+                ? String(course.ncrfLevel)
+                : undefined,
+            courseCredit:
+              course.totalCredit !== undefined
+                ? String(course.totalCredit)
+                : undefined,
+            startDate,
+            endDate,
+          });
+          setCreated(
+            (response as { data?: { data?: Batch } }).data?.data ?? null,
+          );
+          reset();
         }}
-        options={readyCentres.map((item) => ({ value: item._id, label: `${item.name} (${item.centerId}) · ${item.state}` }))}
-        hint={waitingCentres > 0 ? `${waitingCentres} centre(s) still wait for approval` : undefined}
-      />
-      <div className="grid gap-4 sm:grid-cols-2">
+      >
         <SelectField
-          label="Course"
-          name="course"
+          label="Centre"
+          name="centre"
           required
-          value={courseId}
-          onValueChange={setCourseId}
-          placeholder={courseOptions.length ? "Select…" : "Select your courses first"}
-          options={courseOptions.map((course) => ({ value: course._id, label: `${course.courseName} (${course.courseCode})` }))}
-          className="sm:col-span-2"
+          value={centreId}
+          onValueChange={(value) => {
+            setCentreId(value);
+            setCourseId("");
+          }}
+          options={readyCentres.map((item) => ({
+            value: item._id,
+            label: `${item.name} (${item.centerId}) · ${item.state}`,
+          }))}
+          hint={
+            waitingCentres > 0
+              ? `${waitingCentres} centre(s) still wait for approval`
+              : undefined
+          }
         />
-        <Field label="Training starts" name="startDate" type="date" required />
-        <Field label="Training ends" name="endDate" type="date" required />
-      </div>
-      {courseOptions.length === 0 && (
-        <Alert>
-          <AlertDescription>
-            You have not selected any courses yet.{" "}
-            <Link href="/tp/courses" className="font-medium underline">
-              Choose your courses
-            </Link>{" "}
-            to create a batch.
-          </AlertDescription>
-        </Alert>
-      )}
-      {readyCentres.length === 0 && (
-        <Alert>
-          <AlertDescription>None of your centres is approved yet, so no batch can be created.</AlertDescription>
-        </Alert>
-      )}
-    </FormDialog>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SelectField
+            label="Course"
+            name="course"
+            required
+            value={courseId}
+            onValueChange={setCourseId}
+            placeholder={
+              courseOptions.length ? "Select…" : "Select your courses first"
+            }
+            options={courseOptions.map((course) => ({
+              value: course._id,
+              label: `${course.courseName} (${course.courseCode})`,
+            }))}
+            className="sm:col-span-2"
+          />
+          <Field
+            label="Training starts"
+            name="startDate"
+            type="date"
+            required
+          />
+          <Field label="Training ends" name="endDate" type="date" required />
+        </div>
+        <div className="rounded-lg border border-dashed p-4">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            Batch ABN
+          </p>
+          {centre && chosenCourse ? (
+            preview.data ? (
+              <>
+                <p className="mt-1 font-mono text-xl font-semibold tracking-tight">
+                  {preview.data.example}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  State code + your TP code + course code ({preview.data.prefix}
+                  ) + running number. The number is confirmed when you create
+                  the batch.
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">
+                Working it out…
+              </p>
+            )
+          ) : (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Pick the centre and the course to see the ABN this batch will get.
+            </p>
+          )}
+        </div>
+        {courseOptions.length === 0 && (
+          <Alert>
+            <AlertDescription>
+              You have not selected any courses yet.{" "}
+              <Link href="/tp/courses" className="font-medium underline">
+                Choose your courses
+              </Link>{" "}
+              to create a batch.
+            </AlertDescription>
+          </Alert>
+        )}
+        {readyCentres.length === 0 && (
+          <Alert>
+            <AlertDescription>
+              None of your centres is approved yet, so no batch can be created.
+            </AlertDescription>
+          </Alert>
+        )}
+      </FormDialog>
+      <Dialog
+        open={Boolean(created)}
+        onOpenChange={(open) => !open && setCreated(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Batch created</DialogTitle>
+            <DialogDescription>
+              {created?.courseName} · {created?.centerName}. Use this ABN to
+              find the batch anywhere on the portal.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-lg border bg-muted/40 p-5 text-center">
+            <Abn
+              value={created?.ABN_Number}
+              size="lg"
+              className="text-2xl"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCreated(null)}>
+              Close
+            </Button>
+            {created && (
+              <Button asChild>
+                <Link href={`/tp/batches/${created._id}`}>Add candidates</Link>
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
 export function BatchesPage() {
   const { tpId, approved, profile } = useTrainingPartner();
   const [tab, setTab] = useState<Tab>("all");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlSearch();
   const batches = useList<Batch>(tpId ? `/batch/tp/${tpId}` : null);
   const centres = useList<Centre>(tpId ? `/center/tp/${tpId}` : null);
 
   const list = batches.data ?? [];
-  const count = (value: Exclude<Tab, "all">) => list.filter((batch) => tabOf(batch) === value).length;
+  const count = (value: Exclude<Tab, "all">) =>
+    list.filter((batch) => tabOf(batch) === value).length;
   const rows = list
     .filter((batch) => tab === "all" || tabOf(batch) === tab)
-    .filter((batch) => matches(search, batch.ABN_Number, batch.courseName, batch.centerName, batch.scheme));
+    .filter((batch) =>
+      matches(
+        search,
+        batch.ABN_Number,
+        batch.courseName,
+        batch.centerName,
+        batch.scheme,
+      ),
+    );
 
   return (
     <>
       <PageHeader
         title="Batches"
         description="Create a batch, add its candidates (with photos), then confirm it. A confirmed batch goes to the admin."
-        actions={<CreateBatchDialog centres={centres.data ?? []} tp={profile.data} disabled={!approved} />}
+        actions={
+          <CreateBatchDialog
+            centres={centres.data ?? []}
+            tp={profile.data}
+            disabled={!approved}
+          />
+        }
       />
       <ListCard
         toolbar={
@@ -174,12 +324,24 @@ export function BatchesPage() {
               tabs={[
                 { value: "all", label: "All", count: list.length },
                 { value: "draft", label: "Draft", count: count("draft") },
-                { value: "running", label: "In progress", count: count("running") },
-                { value: "completed", label: "Completed", count: count("completed") },
+                {
+                  value: "running",
+                  label: "In progress",
+                  count: count("running"),
+                },
+                {
+                  value: "completed",
+                  label: "Completed",
+                  count: count("completed"),
+                },
               ]}
             />
             <div className="sm:ml-auto">
-              <SearchInput value={search} onChange={setSearch} placeholder="Search ABN, course, centre…" />
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder="Search ABN, course, centre…"
+              />
             </div>
           </>
         }
@@ -187,7 +349,11 @@ export function BatchesPage() {
         {!tpId || batches.isLoading ? (
           <LoadingRows />
         ) : rows.length === 0 ? (
-          <EmptyState icon={Layers} title="No batches here" description="Batches you create show up in this list." />
+          <EmptyState
+            icon={Layers}
+            title="No batches here"
+            description="Batches you create show up in this list."
+          />
         ) : (
           <Table>
             <TableHeader>
@@ -195,7 +361,9 @@ export function BatchesPage() {
                 <TableHead>Batch</TableHead>
                 <TableHead className="hidden md:table-cell">Centre</TableHead>
                 <TableHead className="hidden lg:table-cell">Scheme</TableHead>
-                <TableHead className="hidden sm:table-cell">Candidates</TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  Candidates
+                </TableHead>
                 <TableHead className="hidden xl:table-cell">Training</TableHead>
                 <TableHead>Stage</TableHead>
                 <TableHead className="text-right" />
@@ -205,14 +373,23 @@ export function BatchesPage() {
               {rows.map((batch) => (
                 <TableRow key={batch._id}>
                   <TableCell>
-                    <Link href={`/tp/batches/${batch._id}`} className="font-medium hover:text-primary hover:underline">
+                    <Abn value={batch.ABN_Number} />
+                    <Link
+                      href={`/tp/batches/${batch._id}`}
+                      className="block text-xs text-muted-foreground hover:text-primary hover:underline"
+                    >
                       {batch.courseName}
                     </Link>
-                    <p className="text-xs text-muted-foreground">{batch.ABN_Number || "—"}</p>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{batch.centerName}</TableCell>
-                  <TableCell className="hidden lg:table-cell">{batch.scheme}</TableCell>
-                  <TableCell className="hidden tabular-nums sm:table-cell">{batch.students?.length || 0}</TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {batch.centerName}
+                  </TableCell>
+                  <TableCell className="hidden lg:table-cell">
+                    {batch.scheme}
+                  </TableCell>
+                  <TableCell className="hidden tabular-nums sm:table-cell">
+                    {batch.students?.length || 0}
+                  </TableCell>
                   <TableCell className="hidden text-muted-foreground xl:table-cell">
                     {formatDate(batch.startDate)} – {formatDate(batch.endDate)}
                   </TableCell>
