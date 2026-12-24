@@ -50,13 +50,8 @@ function CreateBatchDialog({ centres, tp, disabled }: { centres: Centre[]; tp?: 
   const readyCentres = centres.filter((item) => approvedFor(item, scheme));
   const waitingCentres = centres.length - readyCentres.length;
   const centre = readyCentres.find((item) => item._id === centreId);
-  // the courses (or else sectors) the TP added on its profile; every course while it has added none
-  const allCourses = courses.data ?? [];
-  const courseOptions = tp?.courses?.length
-    ? allCourses.filter((course) => tp.courses?.includes(course.courseName))
-    : tp?.sector?.length
-      ? allCourses.filter((course) => tp.sector?.includes(course.sectorName))
-      : allCourses;
+  // only the courses the TP selected on its Courses page (the ABN is built from the course code)
+  const courseOptions = (courses.data ?? []).filter((course) => tp?.courses?.includes(course.courseName));
 
   const reset = () => {
     setCentreId("");
@@ -123,13 +118,24 @@ function CreateBatchDialog({ centres, tp, disabled }: { centres: Centre[]; tp?: 
           required
           value={courseId}
           onValueChange={setCourseId}
-          placeholder={courseOptions.length ? "Select…" : "Add your courses on the Profile page"}
+          placeholder={courseOptions.length ? "Select…" : "Select your courses first"}
           options={courseOptions.map((course) => ({ value: course._id, label: `${course.courseName} (${course.courseCode})` }))}
           className="sm:col-span-2"
         />
         <Field label="Training starts" name="startDate" type="date" required />
         <Field label="Training ends" name="endDate" type="date" required />
       </div>
+      {courseOptions.length === 0 && (
+        <Alert>
+          <AlertDescription>
+            You have not selected any courses yet.{" "}
+            <Link href="/tp/courses" className="font-medium underline">
+              Choose your courses
+            </Link>{" "}
+            to create a batch.
+          </AlertDescription>
+        </Alert>
+      )}
       {readyCentres.length === 0 && (
         <Alert>
           <AlertDescription>None of your centres is approved yet, so no batch can be created.</AlertDescription>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -8,7 +8,7 @@ import {
   CalendarDays,
   Check,
   FileCheck2,
-  ImagePlus,
+  Download,
   Loader2,
   Save,
   Search,
@@ -50,6 +50,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MarksDialog } from "./marks-dialog";
 import { fileUrl } from "@/lib/api/files";
+import { downloadFile } from "@/lib/api/download";
 
 const initials = (name: string) =>
   name
@@ -73,7 +74,7 @@ function toInputDate(value?: string) {
 function Journey({ exam, students }: { exam: Exam; students: Student[] }) {
   const pending = students.filter((student) => !student.absent && !student.markUploadStatus).length;
   const steps = [
-    { label: "Assessor", done: Boolean(exam.AssessorId) },
+    { label: "Assessor", done: Boolean(exam.cutmAssessorId || exam.AssessorId) },
     { label: "Date", done: Boolean(exam.assesmentdate) },
     { label: "Attendance", done: exam.presentStudents !== undefined && exam.presentStudents !== null },
     { label: "Marks", done: students.length > 0 && pending === 0 },
@@ -105,7 +106,7 @@ function Journey({ exam, students }: { exam: Exam; students: Student[] }) {
 
 // ---------------------------------------------------------------- setup
 
-function SetupCard({ exam, assessors, students, locked, currentAssessorId, assessorsHref }: { exam: Exam; assessors: Assessor[]; students: Student[]; locked: boolean; currentAssessorId?: string; assessorsHref: string }) {
+function SetupCard({ exam, assessors, students, locked, currentAssessorId }: { exam: Exam; assessors: Assessor[]; students: Student[]; locked: boolean; currentAssessorId?: string }) {
   const [assessorId, setAssessorId] = useState(currentAssessorId ?? "");
   const [date, setDate] = useState(toInputDate(exam.assesmentdate));
   const presentByFlags = students.filter((student) => !student.absent).length;
@@ -151,9 +152,21 @@ function SetupCard({ exam, assessors, students, locked, currentAssessorId, asses
             </Button>
           </div>
           {assessors.length === 0 && (
-            <Link href={assessorsHref} className="text-xs text-primary hover:underline">
+            <Link href="/admin/offline/assessors" className="text-xs text-primary hover:underline">
               Add an assessor
             </Link>
+          )}
+          {currentAssessorId && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button variant="outline" size="sm" onClick={() => downloadFile(`/exam/${exam._id}/attendance-sheet.pdf`, `${exam.batchABN}-attendance-sheet.pdf`)}>
+                <Download />
+                Attendance sheet
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => downloadFile(`/exam/${exam._id}/result-sheet.pdf`, `${exam.batchABN}-result-sheet.pdf`)}>
+                <Download />
+                Result sheet
+              </Button>
+            </div>
           )}
         </div>
         <div className="flex flex-col gap-2">
@@ -230,61 +243,10 @@ function CandidateStatus({ student }: { student: Student }) {
   return <Badge variant="outline">Marks pending</Badge>;
 }
 
-// ---------------------------------------------------------------- photos & submission
-
-function PhotosCard({ exam, locked }: { exam: Exam; locked: boolean }) {
-  const input = useRef<HTMLInputElement>(null);
-  const upload = useApiMutation((files: File[]) => {
-    const body = new FormData();
-    files.forEach((file) => body.append("photos", file));
-    return api.put(`/exam/images/${exam._id}`, body);
-  }, "Photos uploaded");
-  const images = exam.images ?? [];
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Assessment photos</CardTitle>
-        <CardDescription>Up to 10 photos from the assessment day. Uploading again replaces them.</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {images.length > 0 ? (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-            {images.map((src) => (
-              <a key={src} href={fileUrl(src)} target="_blank" rel="noreferrer" className="aspect-square overflow-hidden rounded-lg border bg-muted">
-                {/* eslint-disable-next-line @next/next/no-img-element -- uploaded photo on S3 */}
-                <img src={fileUrl(src)} alt="" className="size-full object-cover transition-transform hover:scale-105" />
-              </a>
-            ))}
-          </div>
-        ) : (
-          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">No photos uploaded yet.</p>
-        )}
-        <input
-          ref={input}
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          onChange={(event) => {
-            const files = Array.from(event.target.files ?? []).slice(0, 10);
-            if (files.length) upload.mutate(files);
-            event.target.value = "";
-          }}
-        />
-        {!locked && (
-          <Button variant="outline" className="w-fit" disabled={upload.isPending} onClick={() => input.current?.click()}>
-            {upload.isPending ? <Loader2 className="animate-spin" /> : <ImagePlus />}
-            {images.length ? "Replace photos" : "Upload photos"}
-          </Button>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
+// ---------------------------------------------------------------- submission
 
 function SubmitResults({ exam, pending }: { exam: Exam; pending: number }) {
-  const submit = useApiMutation((form: FormData) => api.put(`/exam/status/${exam._id}`, form), "Results submitted to the awarding body");
+  const submit = useApiMutation((form: FormData) => api.put(`/exam/status/${exam._id}`, form), "Results submitted");
   return (
     <FormDialog
       trigger={
@@ -294,7 +256,7 @@ function SubmitResults({ exam, pending }: { exam: Exam; pending: number }) {
         </Button>
       }
       title="Submit results"
-      description="Upload the signed attendance and result sheets. The exam is then locked and the awarding body can publish certificates."
+      description="Upload the signed attendance and result sheets. The assessment is then locked and the certificates can be published."
       submitLabel="Submit results"
       onSubmit={(form) => {
         if (pending > 0) {
@@ -315,13 +277,13 @@ function SubmitResults({ exam, pending }: { exam: Exam; pending: number }) {
 
 // ---------------------------------------------------------------- page
 
-// Used by the agency portal and by the admin for assessments CUTM conducts itself (no agency on the exam).
-export function ExamDetailPage({ id, admin }: { id: string; admin?: boolean }) {
+// The admin conducts every assessment. Exams of a former assessment agency still open, with that agency's assessors.
+export function ExamDetailPage({ id }: { id: string }) {
   const { data: exam, isLoading, isError } = useItem<Exam>(`/exam/${id}`);
   const aaId = refId(exam?.assesmentAgencyId);
   const cutm = Boolean(exam) && !aaId;
   const agencyAssessors = useList<Assessor>(aaId ? `/assessor/aa/${aaId}` : null);
-  const cutmAssessors = useList<OfflineAssessor>(admin && cutm ? "/offline/admin/assessors" : null);
+  const cutmAssessors = useList<OfflineAssessor>(cutm ? "/offline/admin/assessors" : null);
   const assessors = {
     data: cutm
       ? (cutmAssessors.data ?? [])
@@ -330,13 +292,11 @@ export function ExamDetailPage({ id, admin }: { id: string; admin?: boolean }) {
       : agencyAssessors.data,
   };
   const currentAssessorId = cutm ? (exam?.cutmAssessorId ?? undefined) : refId(exam?.AssessorId);
-  const examsHref = admin ? "/admin/exams" : "/aa/exams";
-  const assessorsHref = admin ? "/admin/offline/assessors" : "/aa/assessors";
   const courses = useList<Course>("/course/course");
   const [search, setSearch] = useState("");
 
   if (isError || (!isLoading && !exam)) {
-    return <EmptyState icon={Building2} title="Exam not found" description={admin ? "It may have been removed." : "It may not be assigned to your agency."} />;
+    return <EmptyState icon={Building2} title="Exam not found" description="It may have been removed." />;
   }
   if (isLoading || !exam) {
     return (
@@ -360,9 +320,9 @@ export function ExamDetailPage({ id, admin }: { id: string; admin?: boolean }) {
   return (
     <div className="flex flex-col gap-6">
       <Button variant="ghost" size="sm" asChild className="-ml-2 w-fit text-muted-foreground">
-        <Link href={examsHref}>
+        <Link href="/admin/exams">
           <ArrowLeft />
-          All exams
+          All assessments
         </Link>
       </Button>
 
@@ -424,7 +384,7 @@ export function ExamDetailPage({ id, admin }: { id: string; admin?: boolean }) {
         <StatCard label="Assessor" value={assessor ? "Assigned" : "—"} hint={assessor ? `${assessor.name} · ${assessor.phoneNumber}` : "Not assigned yet"} icon={UserRound} tone={assessor ? "success" : "warning"} />
       </StatGrid>
 
-      <SetupCard key={`${currentAssessorId}-${exam.assesmentdate}-${exam.presentStudents}`} exam={exam} assessors={assessors.data ?? []} students={students} locked={locked} currentAssessorId={currentAssessorId} assessorsHref={assessorsHref} />
+      <SetupCard key={`${currentAssessorId}-${exam.assesmentdate}-${exam.presentStudents}`} exam={exam} assessors={assessors.data ?? []} students={students} locked={locked} currentAssessorId={currentAssessorId} />
 
       <Card>
         <CardHeader>
@@ -489,7 +449,6 @@ export function ExamDetailPage({ id, admin }: { id: string; admin?: boolean }) {
         </CardContent>
       </Card>
 
-      <PhotosCard exam={exam} locked={locked} />
     </div>
   );
 }

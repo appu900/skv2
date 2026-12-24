@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
-import type { Scheme } from "@/lib/api/models";
+import type { Course, Scheme } from "@/lib/api/models";
 import type { MarkComponent, OfflineBatch, OfflineTp } from "@/lib/api/offline";
 import { useList } from "@/lib/api/use-list";
 import { STATES } from "@/lib/domain/states";
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export const BATCH_FIELDS = ["tp", "externalBatchId", "scheme", "schemeType", "jobRole", "qpCode", "nsqfLevel", "sector", "centreName", "centreAddress", "district", "state", "startDate", "endDate", "assessmentDate", "passPercent"];
+export const BATCH_FIELDS = ["tp", "externalBatchId", "scheme", "schemeType", "jobRole", "courseName", "courseCode", "qpCode", "nsqfLevel", "sector", "centreName", "centreAddress", "district", "state", "startDate", "endDate", "assessmentDate", "passPercent"];
 
 export function batchPayload(form: FormData, components: { label: string; max: string }[]) {
   const body: Record<string, unknown> = Object.fromEntries(BATCH_FIELDS.map((field) => [field, form.get(field)]).filter(([, value]) => value !== null && value !== ""));
@@ -52,6 +52,9 @@ export function BatchFields({ batch, components, setComponents, lockComponents }
   const tps = useList<OfflineTp>("/offline/admin/tps");
   const schemes = useList<Scheme>("/scheme");
   const [scheme, setScheme] = useState(batch?.scheme ?? "");
+  const courses = useList<Course>("/course/course");
+  const [courseName, setCourseName] = useState(batch?.courseName ?? "");
+  const [courseCode, setCourseCode] = useState(batch?.courseCode ?? "");
   const tpId = typeof batch?.tp === "object" ? batch.tp._id : batch?.tp;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -65,7 +68,20 @@ export function BatchFields({ batch, components, setComponents, lockComponents }
           options={(tps.data ?? []).filter((tp) => tp.status === "active").map((tp) => ({ value: tp._id, label: `${tp.organizationName} (${tp.tpCode})` }))}
         />
       )}
-      <Field label="Job role / course" name="jobRole" required defaultValue={batch?.jobRole} />
+      <SelectField
+        label="Course name"
+        name="courseName"
+        required
+        value={courseName}
+        onValueChange={(name) => {
+          setCourseName(name);
+          setCourseCode((courses.data ?? []).find((course) => course.courseName === name)?.courseCode ?? "");
+        }}
+        placeholder={courses.isLoading ? "Loading…" : "Select…"}
+        options={(courses.data ?? []).map((course) => ({ value: course.courseName, label: `${course.courseName} (${course.courseCode})` }))}
+      />
+      <Field label="Course code" name="courseCode" value={courseCode} onChange={(event) => setCourseCode(event.target.value)} />
+      <Field label="Job role" name="jobRole" required defaultValue={batch?.jobRole} hint="As printed on the partner's documents" />
       <Field label="Partner's batch ID" name="externalBatchId" defaultValue={batch?.externalBatchId} />
       <SelectField label="Scheme" name="scheme" value={scheme} onValueChange={setScheme} options={(schemes.data ?? []).map((item) => item.name)} placeholder="Select…" />
       <SelectField label="Scheme type" name="schemeType" options={["Central Government", "State Government", "Corporate"]} defaultValue={batch?.schemeType} />

@@ -38,6 +38,7 @@ export function batchStage(batch: BatchFlags): Stage {
 
 export interface ExamFlags {
   AssessorId?: unknown;
+  cutmAssessorId?: unknown;
   assesmentdate?: string;
   markUploadAndExamCompleteStatus?: boolean;
   certificateIssued?: boolean;
@@ -50,7 +51,7 @@ export function examStage(exam: ExamFlags): Stage {
     return { label: "Generating certificates", tone: "info" };
   }
   if (exam.markUploadAndExamCompleteStatus) return { label: "Results submitted", tone: "info" };
-  if (!exam.AssessorId) return { label: "Assign assessor", tone: "warning" };
+  if (!exam.cutmAssessorId && !exam.AssessorId) return { label: "Assign assessor", tone: "warning" };
   if (!exam.assesmentdate) return { label: "Schedule date", tone: "warning" };
   return { label: "Assessment pending", tone: "default" };
 }

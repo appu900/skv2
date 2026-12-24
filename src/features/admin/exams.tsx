@@ -128,7 +128,7 @@ export function ExamsPage() {
   const { data = [], isLoading } = useList<Exam>("/exam/all");
 
   const rows = data.filter((exam) =>
-    matches(search, exam.batchABN, exam.course, exam.TrainingOrganization, exam.assesmentAgency)
+    matches(search, exam.batchABN, exam.course, exam.TrainingOrganization, exam.cutmAssessorName)
   );
 
   return (

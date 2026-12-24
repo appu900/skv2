@@ -11,7 +11,6 @@ interface LoginResponseData {
   data?: {
     organizationName?: string;
     registeredOfficeEmail?: string;
-    agencyName?: string;
     name?: string;
     email?: string;
     state?: string;
@@ -33,8 +32,6 @@ function extractProfile(portal: string, data: LoginResponseData) {
       return { name: data.name, email: data.email };
     case "tp":
       return { name: data.data?.organizationName, email: data.data?.registeredOfficeEmail, status: data.data?.applicationStatus };
-    case "aa":
-      return { name: data.data?.agencyName, email: data.data?.email, status: data.data?.applicationStatus };
     case "sna":
       return { name: `SNA ${data.data?.state ?? ""}`.trim(), email: data.data?.email };
     case "lcrc":

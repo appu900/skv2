@@ -409,8 +409,7 @@ export function BatchDetailPage({ id }: { id: string }) {
                 ]}
               />
               <div className="flex flex-wrap gap-4">
-                <FileLink href={batch.prePaymentInvoice} label="Pre-payment invoice" />
-                <FileLink href={batch.postPaymentInvoice} label="Payment receipt" />
+                <FileLink href={batch.postPaymentInvoice} label="Payment proof" />
               </div>
             </CardContent>
           </Card>

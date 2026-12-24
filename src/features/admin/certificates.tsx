@@ -112,13 +112,13 @@ export function CertificatesPage() {
         {exams.isLoading ? (
           <LoadingRows />
         ) : rows.length === 0 ? (
-          <EmptyState icon={Award} title={tab === "ready" ? "Nothing ready to publish" : "No exams"} description="Exams appear here once the agency submits results." />
+          <EmptyState icon={Award} title={tab === "ready" ? "Nothing ready to publish" : "No exams"} description="Assessments appear here once their results are submitted." />
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Batch</TableHead>
-                <TableHead className="hidden md:table-cell">Agency</TableHead>
+                <TableHead className="hidden md:table-cell">Assessor</TableHead>
                 <TableHead className="hidden sm:table-cell">Present</TableHead>
                 <TableHead>Certificates</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -135,7 +135,7 @@ export function CertificatesPage() {
                         {exam.batchABN} · {exam.TrainingOrganization}
                       </p>
                     </TableCell>
-                    <TableCell className="hidden md:table-cell">{exam.assesmentAgency}</TableCell>
+                    <TableCell className="hidden md:table-cell">{exam.cutmAssessorName || "—"}</TableCell>
                     <TableCell className="hidden tabular-nums sm:table-cell">
                       {exam.presentStudents ?? "—"}/{exam.totalStudents ?? 0}
                     </TableCell>

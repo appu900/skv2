@@ -49,15 +49,13 @@ function UploadProofDialog({ batch }: { batch: Batch }) {
         const body = new FormData();
         body.append("transactionId", String(form.get("transactionId")).trim());
         body.append("paymentPublishedBy", String(form.get("paymentPublishedBy")).trim());
-        body.append("preInvoice", form.get("preInvoice") as File);
-        body.append("postInvoice", form.get("postInvoice") as File);
+        body.append("paymentProof", form.get("paymentProof") as File);
         await upload.mutateAsync(body);
       }}
     >
       <Field label="Transaction ID / UTR" name="transactionId" required />
       <Field label="Paid by" name="paymentPublishedBy" required placeholder="Name of the payer" />
-      <Field label="Pre-payment invoice" name="preInvoice" type="file" accept=".pdf,image/*" required />
-      <Field label="Payment receipt" name="postInvoice" type="file" accept=".pdf,image/*" required />
+      <Field label="Payment proof" name="paymentProof" type="file" accept=".pdf,image/*" required hint="Bank receipt or a screenshot of the payment" />
     </FormDialog>
   );
 }
@@ -142,7 +140,7 @@ export function PaymentsPage() {
                       {batch.transactionId ? (
                         <div className="flex flex-col gap-1">
                           <span className="font-mono text-xs">{batch.transactionId}</span>
-                          <FileLink href={batch.postPaymentInvoice} label="Receipt" />
+                          <FileLink href={batch.postPaymentInvoice} label="Payment proof" />
                         </div>
                       ) : (
                         <span className="text-sm text-muted-foreground">—</span>

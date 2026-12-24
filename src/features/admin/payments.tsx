@@ -157,10 +157,7 @@ export function PaymentsPage() {
                     ) : (
                       <div className="flex flex-col gap-1">
                         <span className="text-xs text-muted-foreground">Txn {batch.transactionId || "—"}</span>
-                        <div className="flex gap-3">
-                          <FileLink href={batch.prePaymentInvoice} label="Pre" />
-                          <FileLink href={batch.postPaymentInvoice} label="Post" />
-                        </div>
+                        <FileLink href={batch.postPaymentInvoice} label="Payment proof" />
                       </div>
                     )}
                   </TableCell>

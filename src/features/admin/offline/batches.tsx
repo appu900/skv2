@@ -60,7 +60,7 @@ export function OfflineBatchesPage() {
   const tps = useList<OfflineTp>("/offline/admin/tps");
   const { data = [], isLoading } = useList<OfflineBatch>(`/offline/admin/batches${tpFilter !== "all" ? `?tp=${tpFilter}` : ""}`);
   const tpName = (batch: OfflineBatch) => (typeof batch.tp === "object" ? batch.tp.organizationName : "");
-  const rows = data.filter((batch) => matches(search, batch.batchCode, batch.jobRole, tpName(batch), batch.externalBatchId ?? "", batch.scheme ?? ""));
+  const rows = data.filter((batch) => matches(search, batch.batchCode, batch.jobRole, batch.courseName ?? "", tpName(batch), batch.externalBatchId ?? "", batch.scheme ?? ""));
   return (
     <>
       <PageHeader title="Offline batches" description="Batches of offline partners. CUTM enters the candidates, records the assessment and issues the documents in each partner's format." actions={<CreateBatch />} />
@@ -107,7 +107,7 @@ export function OfflineBatchesPage() {
               {rows.map((batch) => (
                 <TableRow key={batch._id}>
                   <TableCell>
-                    <p className="font-medium">{batch.jobRole}</p>
+                    <p className="font-medium">{batch.courseName || batch.jobRole}</p>
                     <p className="text-xs text-muted-foreground">
                       {batch.batchCode}
                       {batch.externalBatchId ? ` · ${batch.externalBatchId}` : ""}

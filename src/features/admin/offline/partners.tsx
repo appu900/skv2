@@ -22,7 +22,7 @@ export function OfflinePartnersPage() {
     <>
       <PageHeader
         title="Offline training partners"
-        description="Partners that send their details to CUTM instead of using the platform. CUTM acts as their assessment agency and issues their attendance sheets, result sheets and certificates."
+        description="Partners that send their details to CUTM instead of using the platform. CUTM assesses their candidates and issues their attendance sheets, result sheets and certificates."
         actions={
           <Button asChild>
             <Link href="/admin/offline/new">

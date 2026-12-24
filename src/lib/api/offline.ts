@@ -1,4 +1,4 @@
-// Shapes returned by /offline/* (offline wing: partners without a login, CUTM as the assessment agency).
+// Shapes returned by /offline/* (offline wing: partners without a login, CUTM assesses).
 
 export interface OfflineTp {
   _id: string;
@@ -75,6 +75,9 @@ export interface OfflineBatch {
   scheme?: string;
   schemeType?: string;
   jobRole: string;
+  courseName?: string;
+  courseCode?: string;
+  invoice?: { number: string | null; ratePerCandidate: number | null; gstPercent: number | null; candidates: number | null; issuedAt: string | null };
   qpCode?: string;
   nsqfLevel?: string;
   sector?: string;
@@ -107,6 +110,17 @@ export interface OfflineCandidate {
   dob?: string;
   mobile?: string;
   category?: string;
+  motherName?: string;
+  email?: string;
+  religion?: string;
+  nationality?: string;
+  qualification?: string;
+  uid?: string;
+  address?: string;
+  city?: string;
+  district?: string;
+  state?: string;
+  pincode?: string;
   attendance: "present" | "absent" | null;
   marks: Record<string, number>;
   total: number | null;

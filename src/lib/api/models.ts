@@ -42,41 +42,6 @@ export interface TrainingPartner {
   createdAt?: string;
 }
 
-export interface AssessmentAgency {
-  _id: string;
-  agencyName: string;
-  email?: string;
-  phoneNumber?: string;
-  officeAddress?: string;
-  communicationAddress?: string;
-  websiteLink?: string;
-  headOfTheOrganization?: string;
-  SPOC_NAME?: string;
-  SPOC_EMAIL?: string;
-  SPOC_CONTACT_NO?: string;
-  legalStatusOfTheOrganization?: string;
-  COMPANY_PAN_NO?: string;
-  COMPANY_GST_NO?: string;
-  NO_OF_BRANCHES?: string;
-  BRANCH_ADDRESS?: string;
-  geographical_region?: string;
-  state_Under_geographicalRegion?: string;
-  total_no_of_certified_Assessor?: string;
-  sectors?: string[];
-  courses?: string[];
-  LETTER_OF_NCVET?: string;
-  logo?: string;
-  paymentPercentage?: number;
-  AccountNumber?: string;
-  IFSC_Code?: string;
-  BankName?: string;
-  BranchName?: string;
-  MICR_code?: string;
-  AccountType?: string;
-  applicationStatus: ApplicationStatus;
-  createdAt?: string;
-}
-
 export interface Student {
   _id: string;
   name: string;
@@ -193,6 +158,9 @@ export interface Centre {
   projectId?: string;
   PRN_NO?: string;
   sanction_order_letter?: string;
+  centreHeadName?: string;
+  centreHeadMobile?: string;
+  centreHeadEmail?: string;
   sectors?: (CentreSector | string)[];
   trainingOrganizationId?: { organizationName?: string } | string;
   schemes: { schemeName: string; approveStatus: boolean; rejectStatus?: boolean; rejectReason?: string }[];
@@ -224,7 +192,7 @@ export interface Exam {
   certificateIssued?: boolean;
   certificateStatus?: "not-started" | "queued" | "processing" | "completed" | "failed";
   certificateError?: string;
-  /** Why the admin or LC/RC sent the result back to the agency. */
+  /** Why the admin or LC/RC sent the result back. */
   resultRejectionReason?: string | null;
   certificatesIssuedCount?: number;
   paymentStatus?: boolean;
@@ -279,31 +247,6 @@ export interface Certificate {
   grade: string;
   qualification: string;
   DateOfIssue?: string;
-}
-
-export interface AgencyInvoice {
-  _id: string;
-  month: string;
-  year: string;
-  invoiceGenerateDate?: string;
-  totalNoOfcandidates?: number;
-  totalNoOfAssessedCandidates?: number;
-  totalAmountToBePaid?: number;
-  paidAmount?: number;
-  paymentStatus?: boolean;
-  transactionId?: string;
-  invoicePdf?: string;
-  Paymentpercentage?: number;
-  examDetails?: {
-    examId: string;
-    batchAbn: string;
-    tpname: string;
-    amountToPaid: number;
-    assesmentDate?: string;
-    totalNoOfCandidates?: number;
-    noOfAssessedCandidates?: number;
-    costPerCandidate?: number;
-  }[];
 }
 
 export interface Scheme {

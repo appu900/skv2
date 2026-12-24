@@ -35,7 +35,6 @@ export interface AdminAnalytics extends ResultBlocks {
     certificates: number;
     passRate: number | null;
     trainingPartners: KeyCount[];
-    agencies: KeyCount[];
   };
   monthly: MonthRow[];
   batchStages: KeyCount[];
@@ -66,22 +65,6 @@ export interface SnaAnalytics extends ResultBlocks {
   topPartners: NamedCount[];
   courses: NamedCount[];
   gender: KeyCount[];
-}
-
-export interface AgencyAnalytics extends ResultBlocks {
-  totals: {
-    exams: number;
-    candidates: number;
-    assessed: number;
-    certificates: number;
-    assessors: number;
-    passRate: number | null;
-    earningsPaid: number;
-    earningsUnpaid: number;
-  };
-  monthly: MonthRow[];
-  examStages: KeyCount[];
-  assessors: NamedCount[];
 }
 
 export interface LcrcAnalytics extends ResultBlocks {

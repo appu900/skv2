@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Ban, Download, FileSpreadsheet, FileText, Megaphone, Pencil, Plus, Save, Trash2, Upload, UserCheck } from "lucide-react";
+import { ArrowLeft, Ban, Download, FileSpreadsheet, FileText, Megaphone, Pencil, Plus, Receipt, Save, Trash2, Upload, UserCheck } from "lucide-react";
 import { api } from "@/lib/api/client";
 import { downloadFile, openPrivateFile } from "@/lib/api/download";
 import type { OfflineAssessor, OfflineBatch, OfflineCandidate, OfflineCertificate } from "@/lib/api/offline";
 import { useApiMutation } from "@/lib/api/use-api-mutation";
 import { useItem } from "@/lib/api/use-item";
 import { useList } from "@/lib/api/use-list";
-import { formatDate } from "@/lib/domain/stages";
+import { formatCurrency, formatDate } from "@/lib/domain/stages";
+import { STATES } from "@/lib/domain/states";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/portal/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -35,7 +36,7 @@ interface Detail {
   certificates: OfflineCertificate[];
 }
 
-const CANDIDATE_FIELDS = ["candidateId", "name", "fatherName", "gender", "dob", "mobile", "category"];
+const CANDIDATE_FIELDS = ["candidateId", "name", "fatherName", "motherName", "gender", "dob", "mobile", "email", "category", "religion", "nationality", "qualification", "uid", "address", "city", "district", "state", "pincode"];
 const candidatePayload = (form: FormData) => Object.fromEntries(CANDIDATE_FIELDS.map((field) => [field, form.get(field)]).filter(([, value]) => value !== null && value !== ""));
 
 function CandidateFields({ candidate }: { candidate?: OfflineCandidate }) {
@@ -48,6 +49,17 @@ function CandidateFields({ candidate }: { candidate?: OfflineCandidate }) {
       <Field label="Date of birth" name="dob" type="date" defaultValue={candidate?.dob?.slice(0, 10)} />
       <Field label="Mobile" name="mobile" pattern="[6-9][0-9]{9}" defaultValue={candidate?.mobile} />
       <Field label="Category" name="category" defaultValue={candidate?.category} placeholder="e.g. GEN, OBC, SC, ST" />
+      <Field label="Mother's name" name="motherName" defaultValue={candidate?.motherName} />
+      <Field label="Email" name="email" type="email" defaultValue={candidate?.email} />
+      <Field label="Religion" name="religion" defaultValue={candidate?.religion} />
+      <Field label="Nationality" name="nationality" defaultValue={candidate?.nationality ?? "Indian"} />
+      <Field label="Qualification" name="qualification" defaultValue={candidate?.qualification} />
+      <Field label="Aadhaar / Passport no" name="uid" defaultValue={candidate?.uid} />
+      <Field label="Address" name="address" defaultValue={candidate?.address} className="sm:col-span-2" />
+      <Field label="City" name="city" defaultValue={candidate?.city} />
+      <Field label="District" name="district" defaultValue={candidate?.district} />
+      <SelectField label="State" name="state" options={STATES} defaultValue={candidate?.state} />
+      <Field label="Pincode" name="pincode" pattern="[0-9]{6}" title="6 digit PIN code" defaultValue={candidate?.pincode} />
     </div>
   );
 }
@@ -199,7 +211,7 @@ function AssessmentTab({ detail, locked }: { detail: Detail; locked: boolean }) 
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Assessment by CUTM</CardTitle>
-          <CardDescription>CUTM acts as the assessment agency for offline partners.</CardDescription>
+          <CardDescription>CUTM conducts the assessment for offline partners.</CardDescription>
         </CardHeader>
         <CardContent>
           <form
@@ -381,6 +393,51 @@ function AssessmentTab({ detail, locked }: { detail: Detail; locked: boolean }) 
   );
 }
 
+// CUTM's invoice to the offline partner for this batch (client, 2026-12-24)
+function InvoiceCard({ batch, candidates }: { batch: OfflineBatch; candidates: number }) {
+  const base = `/offline/admin/batches/${batch._id}`;
+  const issue = useApiMutation((body: Record<string, unknown>) => api.put(`${base}/invoice`, body), "Invoice generated");
+  const invoice = batch.invoice?.number ? batch.invoice : null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Invoice</CardTitle>
+        <CardDescription>
+          {invoice
+            ? `${invoice.number} · ${invoice.candidates} candidate(s) × ${formatCurrency(invoice.ratePerCandidate ?? 0)} + GST ${invoice.gstPercent}% · ${formatDate(invoice.issuedAt ?? undefined)}`
+            : "Generate the invoice for this batch: number of candidates × rate per candidate, plus GST."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-2">
+        <FormDialog
+          trigger={
+            <Button variant={invoice ? "outline" : "default"} disabled={candidates === 0}>
+              <Receipt />
+              {invoice ? "Regenerate invoice" : "Generate invoice"}
+            </Button>
+          }
+          title={invoice ? `Regenerate ${invoice.number}` : "Generate invoice"}
+          description={`${candidates} candidate(s) in this batch. ${invoice ? "The invoice number stays the same." : ""}`}
+          submitLabel="Generate"
+          onSubmit={(form) => issue.mutateAsync({ ratePerCandidate: Number(form.get("ratePerCandidate")), gstPercent: Number(form.get("gstPercent")) })}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Rate per candidate (₹)" name="ratePerCandidate" type="number" min={1} step="0.01" required defaultValue={invoice?.ratePerCandidate ?? undefined} />
+            <Field label="GST (%)" name="gstPercent" type="number" min={0} max={100} step="0.01" required defaultValue={invoice?.gstPercent ?? 18} />
+          </div>
+        </FormDialog>
+        {invoice && (
+          <Button variant="outline" onClick={() => downloadFile(`${base}/invoice.pdf`, `${invoice.number}.pdf`)}>
+            <Download />
+            Download invoice
+          </Button>
+        )}
+        {candidates === 0 && <p className="self-center text-sm text-muted-foreground">Add candidates first.</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
 function DocumentsTab({ detail }: { detail: Detail }) {
   const { batch, candidates, certificates } = detail;
   const base = `/offline/admin/batches/${batch._id}`;
@@ -390,6 +447,7 @@ function DocumentsTab({ detail }: { detail: Detail }) {
   const nameOf = (id: string) => candidates.find((candidate) => candidate._id === id)?.name;
   return (
     <div className="flex flex-col gap-6">
+      <InvoiceCard batch={batch} candidates={candidates.length} />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Documents</CardTitle>
@@ -521,7 +579,7 @@ export function OfflineBatchDetailPage({ id }: { id: string }) {
         </Link>
       </Button>
       <PageHeader
-        title={batch.jobRole}
+        title={batch.courseName || batch.jobRole}
         description={`${batch.batchCode}${batch.externalBatchId ? ` · ${batch.externalBatchId}` : ""} · ${tp?.organizationName ?? ""}${batch.scheme ? ` · ${batch.scheme}` : ""}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -584,6 +642,7 @@ export function OfflineBatchDetailPage({ id }: { id: string }) {
                 items={[
                   ["Training partner", tp ? `${tp.organizationName} (${tp.tpCode}) · ${tp.category}` : undefined],
                   ["Scheme", [batch.scheme, batch.schemeType].filter(Boolean).join(" · ")],
+                  ["Course", [batch.courseName, batch.courseCode].filter(Boolean).join(" · ") || undefined],
                   ["Job role", [batch.jobRole, batch.qpCode, batch.nsqfLevel ? `NSQF ${batch.nsqfLevel}` : null].filter(Boolean).join(" · ")],
                   ["Sector", batch.sector],
                   ["Centre", [batch.centreName, batch.centreAddress, batch.district, batch.state].filter(Boolean).join(", ")],

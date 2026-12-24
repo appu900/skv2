@@ -35,7 +35,7 @@ export function LcrcDashboard() {
       <StatGrid>
         <StatCard label="Centres to approve" value={totals?.pendingCentres} hint="Corporate scheme requests" icon={School} tone="warning" href="/lcrc/centres" loading={loading} />
         <StatCard label="Batches to approve" value={totals?.pendingBatches} hint="Submitted by training partners" icon={ListChecks} tone="warning" href="/lcrc/batches" loading={loading} />
-        <StatCard label="Results to review" value={totals?.pendingResults} hint="Uploaded by assessment agencies" icon={Award} tone="warning" href="/lcrc/results" loading={loading} />
+        <StatCard label="Results to review" value={totals?.pendingResults} hint="Submitted by CUTM" icon={Award} tone="warning" href="/lcrc/results" loading={loading} />
         <StatCard label="Candidates" value={totals?.candidates} hint={`${totals?.batches ?? 0} corporate batches`} icon={Users} tone="info" loading={loading} />
       </StatGrid>
 

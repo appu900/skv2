@@ -1,9 +1,9 @@
 // Roles as issued by the backend inside the JWT (`role` claim).
-export const ROLES = ["Admin", "TrainingPartner", "AssesmentAgency", "SNA", "LCRC", "ToaTrainingPartner", "ToaAssessor", "ToaAdmin"] as const;
+export const ROLES = ["Admin", "TrainingPartner", "SNA", "LCRC", "ToaTrainingPartner", "ToaAssessor", "ToaAdmin"] as const;
 export type Role = (typeof ROLES)[number];
 
 // URL segment used for each portal, e.g. /tp/batches.
-export type PortalSlug = "admin" | "tp" | "aa" | "sna" | "lcrc" | "toa" | "toa-assessor" | "toa-admin";
+export type PortalSlug = "admin" | "tp" | "sna" | "lcrc" | "toa" | "toa-assessor" | "toa-admin";
 
 export interface RoleConfig {
   role: Role;
@@ -20,7 +20,7 @@ export interface RoleConfig {
   registerPath?: string;
   /** Portal has a "forgot password" flow (/forgot-password?portal=<slug>). */
   forgotPassword?: boolean;
-  /** Not offered on the AMASY portal chooser: assessment agencies (CUTM assesses) and the separate RailTel ToA logins. */
+  /** Not offered on the AMASY portal chooser: the separate RailTel ToA logins. */
   hidden?: boolean;
 }
 
@@ -41,15 +41,6 @@ export const ROLE_CONFIG: Record<PortalSlug, RoleConfig> = {
     loginPath: "/tp/login",
     emailField: "registeredOfficeEmail",
     registerPath: "/register/training-partner",
-  },
-  aa: {
-    role: "AssesmentAgency",
-    slug: "aa",
-    label: "Assessment Agency",
-    description: "Assessments, marks, assessors and invoices",
-    loginPath: "/aa/login",
-    emailField: "email",
-    hidden: true,
   },
   sna: {
     role: "SNA",

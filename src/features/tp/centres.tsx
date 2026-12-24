@@ -67,7 +67,7 @@ function CreateCentreDialog({ scheme, disabled }: { scheme?: string; disabled?: 
       submitLabel="Create centre"
       onSubmit={async (form) => {
         const body = new FormData();
-        for (const key of ["name", "centerId", "state"]) body.append(key, String(form.get(key) ?? ""));
+        for (const key of ["name", "centerId", "state", "centreHeadName", "centreHeadMobile", "centreHeadEmail"]) body.append(key, String(form.get(key) ?? "").trim());
         body.append("letter", form.get("letter") as File);
         await create.mutateAsync(body);
       }}
@@ -77,6 +77,12 @@ function CreateCentreDialog({ scheme, disabled }: { scheme?: string; disabled?: 
         <Field label="Centre code" name="centerId" required hint="Printed on certificates" />
         <SelectField label="State" name="state" required options={STATES} />
         <Field label="Sanction order letter" name="letter" type="file" accept=".pdf,image/*" required />
+      </div>
+      <p className="text-sm font-semibold">Centre head</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Centre head name" name="centreHeadName" required className="sm:col-span-2" />
+        <Field label="Mobile" name="centreHeadMobile" type="tel" required pattern="[6-9][0-9]{9}" title="10 digit mobile number" />
+        <Field label="Email" name="centreHeadEmail" type="email" />
       </div>
     </FormDialog>
   );
@@ -95,10 +101,23 @@ function EditCentreDialog({ centre }: { centre: Centre }) {
       }
       title={`Edit ${centre.name}`}
       description="State and scheme are fixed once the centre is created."
-      onSubmit={(form) => update.mutateAsync({ name: form.get("name"), centerId: form.get("centerId") })}
+      onSubmit={(form) =>
+        update.mutateAsync({
+          name: form.get("name"),
+          centerId: form.get("centerId"),
+          centreHeadName: String(form.get("centreHeadName") ?? "").trim(),
+          centreHeadMobile: String(form.get("centreHeadMobile") ?? "").trim(),
+          centreHeadEmail: String(form.get("centreHeadEmail") ?? "").trim(),
+        })
+      }
     >
       <Field label="Centre name" name="name" required defaultValue={centre.name} />
       <Field label="Centre code" name="centerId" required defaultValue={centre.centerId} />
+      <Field label="Centre head name" name="centreHeadName" required defaultValue={centre.centreHeadName} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Centre head mobile" name="centreHeadMobile" type="tel" required pattern="[6-9][0-9]{9}" title="10 digit mobile number" defaultValue={centre.centreHeadMobile} />
+        <Field label="Centre head email" name="centreHeadEmail" type="email" defaultValue={centre.centreHeadEmail} />
+      </div>
     </FormDialog>
   );
 }
@@ -126,6 +145,7 @@ function CentreSheet({ centre, schemes }: { centre: Centre; schemes: Scheme[] })
               ...(centre.projectId ? [["Project ID", centre.projectId] as [string, React.ReactNode]] : []),
               ...(centre.PRN_NO ? [["PRN number", centre.PRN_NO] as [string, React.ReactNode]] : []),
               ["State", centre.state],
+              ["Centre head", [centre.centreHeadName, centre.centreHeadMobile, centre.centreHeadEmail].filter(Boolean).join(" · ") || undefined],
             ]}
           />
           <FileLink href={centre.sanction_order_letter} label="Sanction order letter" />

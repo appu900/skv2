@@ -66,8 +66,7 @@ function BatchDetails({ id }: { id: string }) {
             ]}
           />
           <div className="flex flex-wrap gap-4">
-            <FileLink href={batch.prePaymentInvoice} label="Pre-payment invoice" />
-            <FileLink href={batch.postPaymentInvoice} label="Post-payment invoice" />
+            <FileLink href={batch.postPaymentInvoice} label="Payment proof" />
           </div>
         </section>
       </TabsContent>

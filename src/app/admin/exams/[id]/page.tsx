@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import { ExamDetailPage } from "@/features/aa/exam-detail";
+import { ExamDetailPage } from "@/features/admin/assessment/exam-detail";
 import { LoadingRows } from "@/components/shared/loading-rows";
 
-// CUTM conducts the assessment itself: the admin works on the same screen an agency used to
+// CUTM conducts every assessment: assessor, date, attendance, marks and sheets
 async function ExamDetail({ params }: { params: PageProps<"/admin/exams/[id]">["params"] }) {
   const { id } = await params;
-  return <ExamDetailPage id={id} admin />;
+  return <ExamDetailPage id={id} />;
 }
 
 export default function Page({ params }: PageProps<"/admin/exams/[id]">) {

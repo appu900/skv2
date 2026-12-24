@@ -1,6 +1,5 @@
 import {
   Award,
-  Banknote,
   Briefcase,
   Bell,
   Building,
@@ -101,6 +100,7 @@ export const NAVIGATION: Record<PortalSlug, NavSection[]> = {
       title: "Training",
       items: [
         { title: "Centres", href: "/tp/centres", icon: School, summary: "Create centres, update details and see SNA approval per scheme." },
+        { title: "Courses", href: "/tp/courses", icon: BookOpen, summary: "Choose the courses you train in; batches are created for them." },
         { title: "Batches", href: "/tp/batches", icon: Layers, summary: "Create batches, add candidates, confirm for assessment." },
       ],
     },
@@ -115,31 +115,6 @@ export const NAVIGATION: Record<PortalSlug, NavSection[]> = {
     {
       title: "Account",
       items: [{ title: "Profile", href: "/tp/profile", icon: Settings, summary: "Organisation details, sectors, courses and login email." }],
-    },
-  ],
-  aa: [
-    {
-      items: [
-        { title: "Dashboard", href: "/aa", icon: LayoutDashboard, summary: "Assigned exams, upcoming assessments and invoice status." },
-      ],
-    },
-    {
-      title: "Assessments",
-      items: [
-        { title: "Exams", href: "/aa/exams", icon: CalendarCheck, summary: "Assigned batches: schedule, assessor, attendance, marks and documents." },
-        { title: "Assessors", href: "/aa/assessors", icon: Users, summary: "Add assessors and upload their mark sheets." },
-      ],
-    },
-    {
-      title: "Finance",
-      items: [
-        { title: "Invoices", href: "/aa/invoices", icon: Receipt, summary: "Generate monthly invoices, upload the signed PDF and track payment." },
-        { title: "Bank details", href: "/aa/bank-details", icon: Banknote, summary: "Account the awarding body pays your invoices into." },
-      ],
-    },
-    {
-      title: "Account",
-      items: [{ title: "Profile", href: "/aa/profile", icon: Settings, summary: "Agency details and documents." }],
     },
   ],
   sna: [
@@ -157,6 +132,7 @@ export const NAVIGATION: Record<PortalSlug, NavSection[]> = {
     {
       title: "Records",
       items: [
+        { title: "Training partners", href: "/sna/training-partners", icon: Building2, summary: "Training partners with centres under your scheme in your state." },
         { title: "Certificates & transcripts", href: "/sna/results", icon: Award, summary: "Certificates and mark transcripts of assessed batches in your scheme." },
       ],
     },

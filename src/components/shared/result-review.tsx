@@ -30,9 +30,9 @@ export function ApproveResult({ exam }: { exam: Exam }) {
   );
 }
 
-// Sends the result back to the assessment agency, which uploads corrected sheets.
+// Reopens the assessment: the CUTM admin corrects it and uploads the sheets again.
 export function RejectResult({ exam }: { exam: Exam }) {
-  const reject = useApiMutation((reason: string) => api.put(`/lcrc/result/reject/${exam._id}`, { reason }), "Result sent back to the agency");
+  const reject = useApiMutation((reason: string) => api.put(`/lcrc/result/reject/${exam._id}`, { reason }), "Result sent back to CUTM for correction");
   return (
     <FormDialog
       trigger={
@@ -42,7 +42,7 @@ export function RejectResult({ exam }: { exam: Exam }) {
         </Button>
       }
       title={`Send the result of ${exam.batchABN} back?`}
-      description={`${exam.assesmentAgency ?? "The assessment agency"} sees your reason and uploads the attendance and result sheets again.`}
+      description="The CUTM admin sees your reason, corrects the assessment and uploads the attendance and result sheets again."
       submitLabel="Send back"
       onSubmit={(form) => reject.mutateAsync(String(form.get("reason")).trim())}
     >

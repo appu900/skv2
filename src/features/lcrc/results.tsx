@@ -33,11 +33,11 @@ export function LcrcResultsPage() {
   const data = exams.data ?? [];
   const review = data.filter(inReview);
   const published = data.filter((exam) => exam.certificateIssued);
-  const rows = { review, published, all: data }[tab].filter((exam) => matches(search, exam.batchABN, exam.course, exam.TrainingOrganization, exam.assesmentAgency));
+  const rows = { review, published, all: data }[tab].filter((exam) => matches(search, exam.batchABN, exam.course, exam.TrainingOrganization, exam.cutmAssessorName));
 
   return (
     <>
-      <PageHeader title="Results" description="Results of corporate batches. Approving a result generates the certificates; sending it back asks the agency to upload it again." />
+      <PageHeader title="Results" description="Results of corporate batches. Approving a result generates the certificates; sending it back asks CUTM to correct it." />
       <ListCard
         toolbar={
           <>
@@ -59,13 +59,13 @@ export function LcrcResultsPage() {
         {exams.isLoading ? (
           <LoadingRows />
         ) : rows.length === 0 ? (
-          <EmptyState icon={Award} title={tab === "review" ? "Nothing to review" : "No results"} description="Results appear here once the agency uploads the sheets." />
+          <EmptyState icon={Award} title={tab === "review" ? "Nothing to review" : "No results"} description="Results appear here once CUTM submits the assessment." />
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Batch</TableHead>
-                <TableHead className="hidden md:table-cell">Agency</TableHead>
+                <TableHead className="hidden md:table-cell">Assessor</TableHead>
                 <TableHead className="hidden sm:table-cell">Present</TableHead>
                 <TableHead className="hidden lg:table-cell">Sheets</TableHead>
                 <TableHead>Certificates</TableHead>
@@ -82,7 +82,7 @@ export function LcrcResultsPage() {
                     </p>
                     {exam.assesmentdate && <p className="text-xs text-muted-foreground">Assessed {formatDate(exam.assesmentdate)}</p>}
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{exam.assesmentAgency}</TableCell>
+                  <TableCell className="hidden md:table-cell">{exam.cutmAssessorName || "—"}</TableCell>
                   <TableCell className="hidden tabular-nums sm:table-cell">
                     {exam.presentStudents ?? "—"}/{exam.totalStudents ?? 0}
                   </TableCell>

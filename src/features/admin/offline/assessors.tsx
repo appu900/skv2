@@ -78,7 +78,7 @@ export function OfflineAssessorsPage() {
     <>
       <PageHeader
         title="CUTM assessors"
-        description="CUTM's own assessors, used for offline partners where CUTM acts as the assessment agency. Upload a photo to print the ID card."
+        description="CUTM's own assessors, for every assessment CUTM conducts. Upload a photo to print the ID card."
         actions={
           <FormDialog
             wide
