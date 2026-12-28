@@ -36,11 +36,6 @@ function extractProfile(portal: string, data: LoginResponseData) {
       return { name: `SNA ${data.data?.state ?? ""}`.trim(), email: data.data?.email };
     case "lcrc":
       return { name: data.data?.name, email: data.data?.email };
-    case "toa":
-      return { name: data.data?.organizationName, email: data.data?.email };
-    case "toa-assessor":
-    case "toa-admin":
-      return { name: data.data?.name, email: data.data?.email };
     default:
       return {};
   }

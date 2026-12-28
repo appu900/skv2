@@ -1,9 +1,9 @@
 // Roles as issued by the backend inside the JWT (`role` claim).
-export const ROLES = ["Admin", "TrainingPartner", "SNA", "LCRC", "ToaTrainingPartner", "ToaAssessor", "ToaAdmin"] as const;
+export const ROLES = ["Admin", "TrainingPartner", "SNA", "LCRC"] as const;
 export type Role = (typeof ROLES)[number];
 
 // URL segment used for each portal, e.g. /tp/batches.
-export type PortalSlug = "admin" | "tp" | "sna" | "lcrc" | "toa" | "toa-assessor" | "toa-admin";
+export type PortalSlug = "admin" | "tp" | "sna" | "lcrc";
 
 export interface RoleConfig {
   role: Role;
@@ -20,7 +20,7 @@ export interface RoleConfig {
   registerPath?: string;
   /** Portal has a "forgot password" flow (/forgot-password?portal=<slug>). */
   forgotPassword?: boolean;
-  /** Not offered on the AMASY portal chooser: the separate RailTel ToA logins. */
+  /** Not offered on the portal chooser. */
   hidden?: boolean;
 }
 
@@ -58,36 +58,6 @@ export const ROLE_CONFIG: Record<PortalSlug, RoleConfig> = {
     description: "Corporate centre, batch and result approvals",
     loginPath: "/lcrc/login",
     emailField: "email",
-  },
-  toa: {
-    role: "ToaTrainingPartner",
-    slug: "toa",
-    label: "RailTel ToA",
-    description: "Training of Assessors: accounts created by CUTM for RailTel training partners",
-    loginPath: "/toa/tp/login",
-    emailField: "email",
-    forgotPassword: true,
-    hidden: true,
-  },
-  "toa-assessor": {
-    role: "ToaAssessor",
-    slug: "toa-assessor",
-    label: "RailTel ToA assessor",
-    description: "Assessors trained under RailTel ToA: attendance, results and certificates",
-    loginPath: "/toa/assessor/login",
-    emailField: "email",
-    forgotPassword: true,
-    hidden: true,
-  },
-  "toa-admin": {
-    role: "ToaAdmin",
-    slug: "toa-admin",
-    label: "RailTel ToA admin",
-    description: "Runs the RailTel ToA module: partners, assessors, batches, payments and certificates",
-    loginPath: "/toa/admin/login",
-    emailField: "email",
-    forgotPassword: true,
-    hidden: true,
   },
 };
 

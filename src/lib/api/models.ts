@@ -311,45 +311,6 @@ export interface LcrcAccount {
   createdAt?: string;
 }
 
-export interface ToaTrainingPartner {
-  _id: string;
-  tpCode: string;
-  organizationName: string;
-  contactPerson: string;
-  email: string;
-  mobile: string;
-  address?: string;
-  state?: string;
-  gstNumber?: string;
-  panNumber?: string;
-  status: "active" | "suspended" | "deactivated";
-  statusReason?: string | null;
-  mustChangePassword: boolean;
-  failedLoginAttempts?: number;
-  lockUntil?: string | null;
-  lastLoginAt?: string | null;
-  passwordChangedAt?: string | null;
-  createdByAdmin: boolean;
-  createdBy?: string;
-  createdAt?: string;
-}
-
-export interface AuditLogEntry {
-  _id: string;
-  module: "core" | "toa";
-  actorId?: string | null;
-  actorRole?: string | null;
-  action: string;
-  entity: string;
-  entityId?: string | null;
-  before?: Record<string, unknown> | null;
-  after?: Record<string, unknown> | null;
-  note?: string | null;
-  ip?: string | null;
-  userAgent?: string | null;
-  createdAt: string;
-}
-
 export interface Notice {
   _id: string;
   title: string;
@@ -378,16 +339,3 @@ export interface BatchInvoice {
   TrainingPartnerId?: { _id: string; organizationName?: string; tpCode?: string } | null;
 }
 
-// RailTel ToA admin login, created by the CUTM admin.
-export interface ToaAdminAccount {
-  _id: string;
-  name: string;
-  email: string;
-  mobile?: string;
-  status: "active" | "suspended" | "deactivated";
-  statusReason?: string | null;
-  mustChangePassword?: boolean;
-  lockUntil?: string | null;
-  lastLoginAt?: string | null;
-  createdAt?: string;
-}

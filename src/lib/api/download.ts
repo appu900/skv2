@@ -25,8 +25,8 @@ export async function downloadFile(path: string, filename: string, init: { metho
   }
 }
 
-// Opens a private ToA file through a short-lived signed link.
-export async function openPrivateFile(endpoint: "/toa/tp/files" | "/toa/admin/files" | "/offline/admin/files", key: string) {
+// Opens a private offline-wing file through a short-lived signed link.
+export async function openPrivateFile(endpoint: "/offline/admin/files", key: string) {
   try {
     const { data } = await api.get<{ data: { url: string } }>(endpoint, { params: { key } });
     window.open(data.data.url, "_blank", "noopener");

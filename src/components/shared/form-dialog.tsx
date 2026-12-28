@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,6 +36,26 @@ export function FormDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
+  const missing = useRef<string[]>([]);
+
+  // The browser blocks a submit with empty required fields, but says nothing for dropdowns (their real <select> is
+  // hidden). Collect the blocked fields and name them, so a form never just "does nothing".
+  const handleInvalid = (event: React.FormEvent<HTMLFormElement>) => {
+    let node: HTMLElement | null = event.target as HTMLElement;
+    let label = "";
+    for (let depth = 0; node && depth < 4 && !label; depth += 1) {
+      node = node.parentElement;
+      label = node?.querySelector("label")?.textContent?.replace("*", "").trim() ?? "";
+    }
+    if (missing.current.length === 0) {
+      setTimeout(() => {
+        const names = [...new Set(missing.current)].filter(Boolean);
+        toast.error(names.length ? `Please fill in: ${names.join(", ")}` : "Please fill in the required fields");
+        missing.current = [];
+      }, 0);
+    }
+    missing.current.push(label);
+  };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -53,7 +74,7 @@ export function FormDialog({
     <Dialog open={open} onOpenChange={(next) => !pending && setOpen(next)}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className={cn("max-h-[90vh] p-0", wide ? "sm:max-w-2xl" : "sm:max-w-lg")}>
-        <form onSubmit={handleSubmit} className="flex max-h-[90vh] flex-col">
+        <form onSubmit={handleSubmit} onInvalidCapture={handleInvalid} className="flex max-h-[90vh] flex-col">
           <DialogHeader className="px-6 pt-6">
             <DialogTitle>{title}</DialogTitle>
             {description && <DialogDescription>{description}</DialogDescription>}

@@ -18,7 +18,7 @@ import { SearchInput, matches } from "@/components/shared/search-input";
 import { StatusTabs } from "@/components/shared/status-tabs";
 import { StageBadge } from "@/components/dashboard/stage-badge";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -280,6 +280,41 @@ function CreateBatchDialog({
   );
 }
 
+// What a TP still has to do before a batch (and its ABN) can be created: shown until all steps are done.
+function BatchReadiness({ centres, tp }: { centres: Centre[]; tp?: TrainingPartner }) {
+  if (!tp) return null;
+  const hasCentre = centres.length > 0;
+  const approvedCentre = centres.some((item) => approvedFor(item, tp.scheme));
+  const hasCourses = (tp.courses?.length ?? 0) > 0;
+  if (approvedCentre && hasCourses) return null;
+  const steps = [
+    { done: hasCentre, text: "Add a training centre", href: "/tp/centres", link: "Centres" },
+    { done: approvedCentre, text: `Get a centre approved for ${tp.scheme} (by the ${tp.schemeType === "Corporate" ? "LC/RC" : "SNA"})`, href: "/tp/centres", link: "See approval" },
+    { done: hasCourses, text: "Choose the courses you train in", href: "/tp/courses", link: "Courses" },
+  ];
+  return (
+    <Alert className="mb-6 border-warning/30 bg-warning/5">
+      <AlertTitle>Before you can create a batch and get its ABN</AlertTitle>
+      <AlertDescription>
+        <ol className="mt-2 flex flex-col gap-1.5">
+          {steps.map((step, index) => (
+            <li key={step.text} className="flex flex-wrap items-center gap-2">
+              <span className={step.done ? "text-success" : "font-medium text-foreground"}>
+                {step.done ? "✓" : `${index + 1}.`} {step.text}
+              </span>
+              {!step.done && (
+                <Link href={step.href} className="text-sm underline">
+                  {step.link}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ol>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
 export function BatchesPage() {
   const { tpId, approved, profile } = useTrainingPartner();
   const [tab, setTab] = useState<Tab>("all");
@@ -315,6 +350,7 @@ export function BatchesPage() {
           />
         }
       />
+      <BatchReadiness centres={centres.data ?? []} tp={profile.data} />
       <ListCard
         toolbar={
           <>

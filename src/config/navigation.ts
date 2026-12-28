@@ -1,18 +1,13 @@
 import {
   Award,
   Briefcase,
-  Bell,
   Building,
   FileStack,
   IdCard,
-  FileSpreadsheet,
-  SlidersHorizontal,
   ScrollText,
-  TrainFront,
   BookOpen,
   Building2,
   CalendarCheck,
-  ChartColumn,
   Landmark,
   Layers,
   LayoutDashboard,
@@ -23,8 +18,6 @@ import {
   School,
   Settings,
   ShieldCheck,
-  UserRound,
-  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -75,7 +68,6 @@ export const NAVIGATION: Record<PortalSlug, NavSection[]> = {
         { title: "Certificate formats", href: "/admin/certificate-formats", icon: Award, summary: "Certificate format per training partner and scheme." },
         { title: "SNA accounts", href: "/admin/sna", icon: MapPinned, summary: "Create and list State Nodal Agency accounts." },
         { title: "LC/RC accounts", href: "/admin/lcrc", icon: Briefcase, summary: "Create LC/RC logins for corporate approvals; credentials are emailed." },
-        { title: "RailTel ToA admins", href: "/admin/toa-admins", icon: TrainFront, summary: "Create the separate logins that run the RailTel ToA module." },
         { title: "Notifications", href: "/admin/notifications", icon: Megaphone, summary: "Publish notices shown on the public site." },
         { title: "Admins", href: "/admin/admins", icon: ShieldCheck, summary: "Create additional admin accounts." },
       ],
@@ -134,56 +126,6 @@ export const NAVIGATION: Record<PortalSlug, NavSection[]> = {
       items: [
         { title: "Training partners", href: "/sna/training-partners", icon: Building2, summary: "Training partners with centres under your scheme in your state." },
         { title: "Certificates & transcripts", href: "/sna/results", icon: Award, summary: "Certificates and mark transcripts of assessed batches in your scheme." },
-      ],
-    },
-  ],
-  toa: [
-    {
-      items: [{ title: "Dashboard", href: "/toa", icon: LayoutDashboard, summary: "Your RailTel ToA account and programme activity." }],
-    },
-    {
-      title: "Programme",
-      items: [
-        { title: "Assessors", href: "/toa/assessors", icon: Users, summary: "Register assessors and send them to CUTM for verification." },
-        { title: "Batches", href: "/toa/batches", icon: Layers, summary: "Form batches, record attendance and see results." },
-        { title: "Payments", href: "/toa/payments", icon: Wallet, summary: "Invoices, online payment and receipts." },
-      ],
-    },
-    {
-      title: "Account",
-      items: [
-        { title: "Notifications", href: "/toa/notifications", icon: Bell, summary: "Decisions and updates from CUTM." },
-        { title: "Profile", href: "/toa/profile", icon: Settings, summary: "Organisation details and password." },
-      ],
-    },
-  ],
-  "toa-admin": [
-    {
-      items: [{ title: "Overview", href: "/toa-admin", icon: ChartColumn, summary: "Registrations, batches, money and certificates of the ToA programme." }],
-    },
-    {
-      title: "Programme",
-      items: [
-        { title: "Training partners", href: "/toa-admin/training-partners", icon: TrainFront, summary: "Create, suspend and unlock RailTel ToA training partner accounts." },
-        { title: "Assessor applications", href: "/toa-admin/assessors", icon: UserRound, summary: "Verify, return or reject assessors registered by ToA partners." },
-        { title: "Batches", href: "/toa-admin/batches", icon: Layers, summary: "Approve batches and attendance, enter and publish results." },
-        { title: "Payments", href: "/toa-admin/payments", icon: Wallet, summary: "Invoices, online payments, receipts and refunds." },
-        { title: "Certificates", href: "/toa-admin/certificates", icon: Award, summary: "Issued certificates; correct, reissue or revoke." },
-        { title: "Reports", href: "/toa-admin/reports", icon: FileSpreadsheet, summary: "Filterable report with Excel and PDF export." },
-        { title: "Settings", href: "/toa-admin/settings", icon: SlidersHorizontal, summary: "Fees, eligibility rules and document templates." },
-        { title: "Audit log", href: "/toa-admin/audit-log", icon: ScrollText, summary: "Every login, change and approval in the ToA module." },
-      ],
-    },
-    {
-      title: "Account",
-      items: [{ title: "Profile", href: "/toa-admin/profile", icon: Settings, summary: "Your login and password." }],
-    },
-  ],
-  "toa-assessor": [
-    {
-      items: [
-        { title: "My programme", href: "/toa-assessor", icon: Award, summary: "Batch, attendance, result and certificate." },
-        { title: "Profile", href: "/toa-assessor/profile", icon: Settings, summary: "Your details and password." },
       ],
     },
   ],
